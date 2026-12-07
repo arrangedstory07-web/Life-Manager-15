@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Omar Life Manager</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#073B2E">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-512.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Life Manager">
+<script src="chart.umd.min.js"></script>
+<script src="jspdf.umd.min.js"></script>
+<script src="jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{
+  --bg:#F2EDE6;
+  --bg-glow:rgba(26,58,58,.07);
+  --card:#FFFDF9;
+  --card-elevated:#FFFFFF;
+  --ink:#0E0C0A;
+  --ink-soft:#3A342E;
+  --muted:#6F675E;
+  --muted-faint:#9A9288;
+  --teal:#12302F;
+  --teal-mid:#1A3F3E;
+  --teal-deep:#0A1F1E;
+  --bronze:#A67C4A;
+  --bronze-light:#D4B896;
+  --sage:#2F5C4C;
+  --sage-soft:#E8F0EC;
+  --coral:#7A3333;
+  --line:rgba(14,12,10,.06);
+  --line-strong:rgba(14,12,10,.11);
+  --shadow-sm:0 1px 2px rgba(14,12,10,.03);
+  --shadow:0 2px 4px rgba(14,12,10,.02), 0 8px 28px rgba(14,12,10,.05);
+  --shadow-lg:0 16px 48px rgba(14,12,10,.1);
+  --radius:18px;--red:#7A3333;--green:#2F5C4C;--gold:#A67C4A;
+  --radius-sm:13px;
+  --font:system-ui,-apple-system,'SF Pro Text','Segoe UI',Roboto,'Noto Sans Bengali',sans-serif;
+  --serif:Georgia,'Iowan Old Style','Times New Roman','Noto Serif Bengali',serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;font-family:var(--font);background:var(--bg);color:var(--ink);min-height:100%;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+#app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow-x:hidden}
+#app::before{content:'';position:fixed;inset:0;max-width:480px;left:50%;transform:translateX(-50%);background:
+  radial-gradient(ellipse 100% 80% at 10% -20%, rgba(26,63,62,.09), transparent 50%),
+  radial-gradient(ellipse 80% 60% at 90% 10%, rgba(166,124,74,.06), transparent 45%),
+  radial-gradient(ellipse 70% 50% at 50% 100%, rgba(47,92,76,.05), transparent 40%);
+  pointer-events:none;z-index:0}
+
+header{background:linear-gradient(155deg, var(--teal-deep) 0%, var(--teal) 40%, var(--teal-mid) 100%);color:#F8F4EE;padding:18px 18px 20px;position:sticky;top:0;z-index:30;border-radius:0 0 28px 28px;box-shadow:0 12px 40px rgba(10,31,30,.28)}
+header::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg, transparent, rgba(212,184,150,.25), transparent)}
+header h1{font-family:var(--serif);font-size:23px;margin:0;font-weight:400;letter-spacing:-.4px;color:#FBF7F0}
+header .sub{font-size:11px;opacity:.6;margin-top:4px;font-weight:400;letter-spacing:.3px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;position:relative;z-index:1}
+.ibtn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#F8F4EE;width:36px;height:36px;border-radius:12px;font-size:14px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(12px);transition:background .2s}
+.ibtn:active{background:rgba(255,255,255,.14)}
+.hero{margin-top:16px;background:linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:16px 16px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;backdrop-filter:blur(16px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.hero .lbl{font-size:9.5px;color:var(--bronze-light);font-weight:600;letter-spacing:1.2px;text-transform:uppercase;opacity:.9}
+.hero .amt{font-family:var(--serif);font-size:34px;line-height:1.08;font-weight:400;letter-spacing:-1px;margin-top:3px;color:#FFFEFA}
+.hero .mini{font-size:11px;opacity:.65;margin-top:5px;font-weight:400;letter-spacing:.15px}
+.ms{display:flex;align-items:center;gap:6px}
+.ms button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);color:#F8F4EE;width:30px;height:30px;border-radius:10px;font-size:14px;cursor:pointer}
+.ms .cur{font-size:12px;min-width:82px;text-align:center;font-weight:500;opacity:.85;letter-spacing:.2px}
+
+main{flex:1;padding:16px 14px 104px;position:relative;z-index:1}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px 15px;margin-bottom:12px;box-shadow:var(--shadow);transition:box-shadow .2s}
+.card h2{font-size:10.5px;margin:0 0 11px;color:var(--muted);font-weight:650;letter-spacing:1px;text-transform:uppercase}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.status-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.status-cell{background:linear-gradient(180deg, #FFFEFB, var(--bg));border-radius:15px;padding:13px 6px;text-align:center;border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.status-cell .val{font-family:var(--serif);font-size:19px;font-weight:400;color:var(--ink);line-height:1.1;letter-spacing:-.3px}
+.status-cell .lab{font-size:9.5px;color:var(--muted);margin-top:5px;font-weight:500;letter-spacing:.15px}
+.stat{background:linear-gradient(180deg, #FFFEFB, var(--bg));border-radius:15px;padding:13px 8px;text-align:center;border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.stat .n{font-family:var(--serif);font-size:19px;font-weight:400;letter-spacing:-.4px}
+.stat .l{font-size:9.5px;color:var(--muted);margin-top:4px;font-weight:500;letter-spacing:.25px}
+.stat.g .n{color:var(--sage)}.stat.r .n{color:var(--coral)}.stat.y .n{color:var(--bronze)}.stat.b .n{color:var(--teal-mid)}
+
+.item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);gap:8px}
+.item:last-child{border-bottom:none}
+.item .t{font-size:13.5px;font-weight:500;color:var(--ink-soft);letter-spacing:-.1px}
+.item .s{font-size:11px;color:var(--muted);margin-top:2px}
+.item .a{font-size:13.5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.del{background:none;border:none;color:var(--muted-faint);font-size:15px;cursor:pointer;padding:4px;line-height:1}
+.chip{display:inline-block;padding:3px 10px;border-radius:20px;font-size:10px;color:#fff;font-weight:600;letter-spacing:.3px}
+.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.fchip{flex:0 0 auto;padding:7px 13px;border-radius:22px;font-size:11px;border:1px solid var(--line-strong);background:var(--card);color:var(--muted);cursor:pointer;font-weight:500;font-family:inherit;transition:all .15s}
+.fchip.on{background:var(--teal);color:#F8F4EE;border-color:var(--teal);box-shadow:0 2px 10px rgba(18,48,47,.2)}
+
+input,select,textarea{width:100%;font-family:inherit;font-size:14px;padding:12px 14px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:#FFFEFB;color:var(--ink);outline:none;transition:border-color .15s, box-shadow .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--teal-mid);box-shadow:0 0 0 3.5px rgba(26,63,62,.1)}
+label.f{display:block;font-size:10.5px;color:var(--muted);margin:11px 0 5px;font-weight:600;letter-spacing:.4px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;background:linear-gradient(165deg, var(--teal-mid), var(--teal-deep));color:#F8F4EE;border:none;border-radius:var(--radius-sm);padding:14px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;letter-spacing:.3px;transition:transform .15s, box-shadow .15s;box-shadow:0 4px 14px rgba(10,31,30,.22), inset 0 1px 0 rgba(255,255,255,.08)}
+.btn:active{transform:scale(.98);box-shadow:0 2px 6px rgba(10,31,30,.15)}
+.btn.gold{background:linear-gradient(165deg, #B8925C, var(--bronze));box-shadow:0 4px 14px rgba(166,124,74,.28), inset 0 1px 0 rgba(255,255,255,.12)}
+.btn.green{background:linear-gradient(165deg, #3A6B58, var(--sage));box-shadow:0 4px 14px rgba(47,92,76,.22)}
+.btn.ghost{background:transparent;border:1px solid var(--line-strong);color:var(--ink-soft);box-shadow:none}
+.btn.sm{width:auto;padding:8px 15px;font-size:12px}
+
+nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;background:rgba(255,253,249,.88);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);border-top:1px solid var(--line);display:flex;padding:7px 4px 8px;z-index:40;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;color:var(--muted-faint);font-size:9px;font-family:inherit;cursor:pointer;font-weight:600;letter-spacing:.25px;transition:color .15s}
+nav button .ic{font-size:20px;line-height:1;transition:transform .15s}
+nav button.on{color:var(--teal)}
+nav button.on .ic{transform:scale(1.06)}
+
+.fab{position:fixed;right:max(16px,calc(50% - 240px + 16px));bottom:80px;width:56px;height:56px;border-radius:20px;background:linear-gradient(145deg, var(--teal-mid), var(--teal-deep));color:#F8F4EE;font-size:26px;border:none;box-shadow:0 10px 32px rgba(10,31,30,.35), inset 0 1px 0 rgba(255,255,255,.1);z-index:35;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.fab:active{transform:scale(.94)}
+
+.sheet-bg{position:fixed;inset:0;background:rgba(10,8,6,.48);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:480px;border-radius:28px 28px 0 0;max-height:92vh;display:flex;flex-direction:column;animation:up .28s cubic-bezier(.16,1,.3,1);overflow:hidden;box-shadow:var(--shadow-lg)}
+.sheet-head{padding:18px 18px 14px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;background:var(--card);border-bottom:1px solid var(--line)}
+.sheet-head h3{font-family:var(--serif);font-size:19px;margin:0;color:var(--ink);font-weight:400;letter-spacing:-.2px}
+.sheet-body{padding:14px 18px;overflow-y:auto;flex:1;-webkit-overflow-scrolling:touch}
+.sheet-foot{padding:12px 18px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card);flex-shrink:0}
+@keyframes up{from{transform:translateY(32px);opacity:0}to{transform:none}}
+
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:var(--radius-sm);overflow:hidden;margin-top:4px;background:#FFFEFB}
+.seg button{flex:1;padding:10px;background:transparent;border:none;font-size:12px;color:var(--muted);cursor:pointer;font-family:inherit;font-weight:600;transition:all .15s}
+.seg button.on{background:var(--teal);color:#F8F4EE}
+.empty{text-align:center;padding:32px 14px;color:var(--muted);font-size:13px;line-height:1.5}
+.toast{position:fixed;left:50%;bottom:98px;transform:translateX(-50%) translateY(10px);background:var(--ink);color:#F8F4EE;padding:12px 20px;border-radius:28px;font-size:13px;z-index:60;opacity:0;transition:.28s cubic-bezier(.16,1,.3,1);pointer-events:none;max-width:88%;text-align:center;font-weight:500;box-shadow:var(--shadow-lg);letter-spacing:.1px}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+.check{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.check:last-child{border-bottom:none}
+.check input{width:18px;height:18px;accent-color:var(--sage);flex-shrink:0}
+.check .edit-lab{flex:1;border:none;background:transparent;padding:2px 4px;font-size:13px;font-family:inherit;color:var(--ink-soft)}
+.prog{height:4px;background:var(--bg);border-radius:4px;overflow:hidden;margin:6px 0}
+.prog>i{display:block;height:100%;background:linear-gradient(90deg, var(--bronze-light), var(--teal-mid));border-radius:4px}
+.streak{background:linear-gradient(145deg, var(--sage) 0%, #1E3D32 100%);color:#F8F4EE;border-radius:20px;padding:20px;text-align:center;margin-bottom:12px;box-shadow:0 10px 28px rgba(47,92,76,.28), inset 0 1px 0 rgba(255,255,255,.08)}
+.streak .big{font-family:var(--serif);font-size:42px;line-height:1;font-weight:400;letter-spacing:-1px}
+.muted{color:var(--muted);font-size:11.5px;line-height:1.5}
+.namaz-row{display:flex;justify-content:space-between;gap:5px;margin:6px 0;flex-wrap:wrap}
+.namaz-btn{flex:1;min-width:54px;padding:11px 2px;border-radius:13px;border:1px solid var(--line-strong);background:var(--card);font-size:10px;text-align:center;cursor:pointer;font-family:inherit;transition:all .15s}
+.namaz-btn.on{background:var(--sage);color:#fff;border-color:var(--sage);box-shadow:0 3px 12px rgba(47,92,76,.28)}
+.namaz-btn .wn{font-weight:600;display:block;font-size:11px;margin-bottom:2px;letter-spacing:.2px}
+.row-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.msub{display:flex;gap:3px;margin-bottom:12px;background:var(--card);padding:4px;border-radius:15px;border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.msub button{flex:1;min-width:0;padding:10px 4px;border-radius:12px;border:none;background:transparent;font-size:12px;font-family:inherit;color:var(--muted);cursor:pointer;font-weight:600;transition:all .15s;letter-spacing:.15px}
+.msub button.on{background:var(--teal);color:#F8F4EE;box-shadow:0 3px 12px rgba(18,48,47,.2)}
+.alarm-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);gap:8px;font-size:13px}
+.alarm-row input[type=time]{width:auto;padding:7px 10px}
+.toggle{width:46px;height:28px;border-radius:14px;background:var(--bg);position:relative;cursor:pointer;border:1px solid var(--line-strong);flex-shrink:0;transition:.2s}
+.toggle.on{background:var(--sage);border-color:var(--sage)}
+.toggle::after{content:'';position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.2s;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.toggle.on::after{left:20px}
+.food-tag{display:inline-flex;align-items:center;gap:5px;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:6px 12px;font-size:12px;margin:3px;font-weight:500}
+.food-tag button{border:none;background:none;color:var(--muted-faint);cursor:pointer;font-size:14px}
+.stat .l,.status-cell .lab,.item .s{font-size:11.5px}.fchip,.btn.sm,.seg button,.msub button{min-height:44px}nav button{font-size:10.5px;min-height:48px}.card h2{font-size:11.5px}.muted{font-size:12.5px}
+/* v14 */
+.hero,.ibtn,.sheet-bg,nav{backdrop-filter:none;-webkit-backdrop-filter:none}
+nav{background:#FFFDF9}#app::before{position:absolute;bottom:auto;height:480px}
+header{box-shadow:0 6px 18px rgba(10,31,30,.22)}
+button,label,input,select,textarea{touch-action:manipulation}
+.namaz-btn,.fchip,.btn.ghost{color:var(--ink)}
+.card{border-radius:20px;padding:16px;box-shadow:0 1px 2px rgba(14,12,10,.04),0 6px 20px rgba(14,12,10,.04)}
+.card h2{font-size:12.5px;letter-spacing:.2px;color:var(--teal);text-transform:none}
+.stat .n,.status-cell .val,.item .a{font-variant-numeric:tabular-nums}
+.btn:active,.namaz-btn:active,.fchip:active{transform:scale(.97)}
+nav button.on .ic{background:rgba(18,48,47,.1);border-radius:14px;padding:3px 16px}
+@media(prefers-color-scheme:dark){
+:root{--bg:#0E1716;--card:#16221F;--ink:#EDE8DF;--ink-soft:#D2CBBF;--muted:#A19B90;--muted-faint:#7F7A71;--line:rgba(255,255,255,.07);--line-strong:rgba(255,255,255,.15);--coral:#D88A8A;--red:#D88A8A;--green:#7CC2A3}
+nav{background:#16221F}.card h2,nav button.on{color:var(--bronze-light)}
+input,select,textarea,.seg,.status-cell,.stat,.msub{background:#1B2A27}
+.stat.b .n{color:#8FB8B0}.stat.g .n{color:#7CC2A3}.toast{background:#2B3A37}
+nav button.on .ic{background:rgba(212,184,150,.14)}}
+/* v18 design system */
+:root{--bg:#F4F7F5;--bg-glow:rgba(15,115,88,.06);--card:#FFFFFF;--card-elevated:#FFFFFF;--ink:#0F1A16;--ink-soft:#33423C;--muted:#66756E;--muted-faint:#98A5A0;--teal:#0B5D47;--teal-mid:#0F7358;--teal-deep:#073B2E;--bronze:#B9852A;--bronze-light:#E8C57F;--sage:#0F7358;--sage-soft:#E6F2ED;--coral:#B42318;--red:#B42318;--green:#0F7358;--gold:#B9852A;--line:rgba(15,26,22,.07);--line-strong:rgba(15,26,22,.13);--shadow:0 1px 2px rgba(15,26,22,.04),0 8px 24px rgba(15,26,22,.06)}
+body{font-size:15px}nav{background:rgba(255,255,255,.97)}nav button{font-size:11px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin:0 0 14px;box-shadow:var(--shadow)}
+.card h2{font-size:13.5px;font-weight:700;color:var(--ink-soft);margin:0 0 12px}
+.btn{border-radius:14px;min-height:46px;font-weight:600}.stat{border-radius:16px}
+.rgs{display:flex;justify-content:space-around;margin-bottom:16px}.rg{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.rgc{width:68px;height:68px;border-radius:50%;background:conic-gradient(var(--sage) calc(var(--p)*1%),var(--line-strong) 0);display:grid;place-items:center;position:relative}.rgc::before{content:'';position:absolute;inset:7px;background:var(--card);border-radius:50%}.rgc b{position:relative;font-size:20px;color:var(--ink)}
+.more>summary{list-style:none;padding:15px 18px;background:var(--card);border:1px solid var(--line);border-radius:20px;font-weight:600;color:var(--ink-soft);cursor:pointer;margin-bottom:14px}.more>summary::-webkit-details-marker{display:none}.more>summary::after{content:' ▾';color:var(--muted)}
+@media(prefers-color-scheme:dark){:root{--bg:#09110E;--card:#101A16;--card-elevated:#16231E;--ink:#E7F0EB;--ink-soft:#C3D1CA;--muted:#93A39B;--muted-faint:#6F7F78;--sage-soft:#162420;--line:rgba(255,255,255,.07);--line-strong:rgba(255,255,255,.15);--coral:#F0887D;--red:#F0887D;--green:#5FCDA5;--sage:#1E9873;--bronze:#E0B25A;--gold:#E0B25A;--shadow:none}nav{background:rgba(16,26,22,.97)}input,select,textarea,.seg,.status-cell,.stat,.msub{background:#16231E}}
+.rgc{width:58px;height:58px}.rgc::before{inset:6px}.rgc b{font-size:17px}.rgs{margin-bottom:12px}
+.sts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.st{font-size:12.5px;padding:5px 11px;border-radius:99px;border:1px solid var(--line-strong);color:var(--muted)}.st.ok{background:var(--sage-soft);color:var(--green);border-color:transparent;font-weight:600}
+.smk{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.pend{font-size:13px;color:var(--gold);font-weight:600;padding-top:10px;border-top:1px solid var(--line)}.pend.ok{color:var(--green)}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="top">
+    <div style="display:flex;align-items:center;gap:11px"><img alt="" src="data:image/png;base64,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" width="40" height="40" style="border-radius:12px;flex:none"><div><h1 id="appTitle">ওমর লাইফ ম্যানেজার</h1><div class="sub" id="dateSub"></div></div></div>
+    <div style="display:flex;gap:5px">
+      <button class="ibtn" id="langBtn">EN</button>
+      <button class="ibtn" id="gearBtn">⚙</button>
+    </div>
+  </div>
+  <div class="hero">
+    <div>
+      <div class="lbl" id="heroLbl">এই মাসে হাতে আছে</div>
+      <div class="amt" id="heroHand">৳0</div>
+      <div class="mini" id="heroMini">আয় ৳0 · খরচ ৳0</div>
+    </div>
+    <div class="ms">
+      <button id="prevM">‹</button>
+      <div class="cur" id="monthLbl">সেপ্টে ২০২৬</div>
+      <button id="nextM">›</button>
+    </div>
+  </div>
+</header>
+<main id="view"></main>
+<button class="fab" id="fab">+</button>
+<nav id="nav"></nav>
+</div>
+<div id="modal"></div>
+<div class="toast" id="toast"></div>
+<script>
+const KEY='omarLifeManager_data';
+const LEGACY_KEYS=['omarLife_v11','omarLife_v10b','omarLife_v10','omarLife_v9','omarLife_v8','omarLife_v7','omarLife_v6','omarLife_v5','omarLife_v4','omarLifeManager_v4','omarLifeManager_v5','omarLifeManager_v6'];
+
+const PRAYERS=[{k:'fajr',bn:'ফজর',en:'Fajr'},{k:'dhuhr',bn:'যোহর',en:'Dhuhr'},{k:'asr',bn:'আসর',en:'Asr'},{k:'maghrib',bn:'মাগরিব',en:'Maghrib'},{k:'isha',bn:'এশা',en:'Isha'}];
+const CATS=[
+  {k:'Travel',bn:'ভ্রমণ',en:'Travel'},{k:'Food',bn:'খাবার',en:'Food'},{k:'Smoking',bn:'সিগারেট',en:'Smoking'},
+  {k:'Home',bn:'বাড়ি',en:'Home'},{k:'Medicine',bn:'ওষুধ',en:'Medicine'},{k:'Bike/Transport',bn:'বাইক',en:'Bike'},
+  {k:'Personal/GF',bn:'GF/ব্যক্তিগত',en:'Personal/GF'},{k:'Personal',bn:'ব্যক্তিগত',en:'Personal'},
+  {k:'Utility',bn:'ইউটিলিটি',en:'Utility'},{k:'Education',bn:'শিক্ষা',en:'Education'},
+  {k:'Transfer',bn:'ট্রান্সফার',en:'Transfer'},{k:'Other',bn:'অন্যান্য',en:'Other'}
+];
+const CAT_COLORS={Travel:'#2F5D8A',Food:'#A9782F',Smoking:'#8B2635',Home:'#3E6B4F',Medicine:'#6B4C9A','Bike/Transport':'#C45C26','Personal/GF':'#B83B5E',Personal:'#5C6B73',Utility:'#4A6FA5',Education:'#2E8B57',Transfer:'#7A6A55',Other:'#8A8A8A'};
+const DEFAULT_CHECKS=[
+  {k:'honey',bn:'সকালে মধু, রসুন, কালোজিরা খেয়েছি',en:'Morning honey, garlic, black seed'},
+  {k:'guramixed',bn:'রাতে গুড়ামিক্সড খেয়েছি',en:'Evening guramixed'},
+  {k:'exercise',bn:'সকালে ব্যায়াম করেছি',en:'Morning exercise'},
+  {k:'breakfast',bn:'সকালের নাস্তা করেছি',en:'Had breakfast'},
+  {k:'quran',bn:'কুরআন/বই পড়েছি',en:'Quran/Book reading'},
+  {k:'dhikr',bn:'সকাল/সন্ধ্যার যিকির',en:'Morning/evening dhikr'},
+  {k:'water2L',bn:'২ লিটার পানি পান',en:'2L water'},
+  {k:'noJunk',bn:'জাঙ্ক ফুড খাইনি',en:'No junk food'},
+  {k:'noSmoke',bn:'সিগারেটের লোভ জিতেছি',en:'Resisted smoking'},
+  {k:'family',bn:'পরিবারের সাথে সময়',en:'Time with family'},
+  {k:'gratitude',bn:'৩টা শুকরিয়া লিখেছি',en:'3 gratitudes'},
+  {k:'earlySleep',bn:'১১টার আগে ঘুমিয়েছি',en:'Slept before 11pm'}
+];
+const FOOD_PRESETS=[{n:'কলা / Banana',c:90},{n:'ডিম / Egg',c:70},{n:'ভাত (১ প্লেট)',c:200},{n:'রুটি',c:80},{n:'দুধ (গ্লাস)',c:120},{n:'মাছ',c:150},{n:'মুরগি',c:180},{n:'ডাল',c:100},{n:'সবজি',c:50},{n:'আপেল',c:50}];
+const I18N={
+bn:{app:'ওমর লাইফ ম্যানেজার',hand:'এই মাসে হাতে আছে',inc:'আয়',exp:'খরচ',tabH:'হোম',tabT:'আজ',tabM:'হিসাব',tabG:'লক্ষ্য',tabS:'রিপোর্ট',
+todayStatus:'আজকের অবস্থা',catMonth:'ক্যাটাগরি মাসিক মোট',catHint:'দৈনিক খরচ যোগ করলে এখানে বাড়ে',dues:'ধার-দেনা',
+todayLog:'আজকের লগ',saveToday:'আজকের ডাটা সেভ',checklist:'দৈনিক চেকলিস্ট',tomorrow:'আগামীকালের প্রধান কাজ',
+namaz:'আজকের নামাজ',namazHint:'ট্যাপ করে পড়া/না-পড়া মার্ক',handCash:'হাতে টাকা',income:'আয়',expenseDetail:'খরচ বিস্তারিত',
+catSummary:'ক্যাটাগরি সামারি',myGoals:'আমার লক্ষ্য',challenges:'চ্যালেঞ্জ',cleanStreak:'দিন ক্লিন',reports:'মাসিক রিপোর্ট',
+pdf:'📄 সম্পূর্ণ PDF',xls:'📊 Excel (CSV)',settings:'সেটিংস',alarms:'অ্যালার্ম রিমাইন্ডার',lang:'ভাষা',backup:'ব্যাকআপ',
+save:'সেভ',fill:'সব ঘর পূরণ করুন',saved:'সেভ হয়েছে',noData:'কোনো ডাটা নেই',health:'স্বাস্থ্য ও খাবার',calIn:'ক্যালরি ইন',calOut:'বার্ন',
+months:['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'],
+monthsS:['জানু','ফেব্রু','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে']},
+en:{app:'Omar Life Manager',hand:'Hand cash this month',inc:'Income',exp:'Expense',tabH:'Home',tabT:'Today',tabM:'Money',tabG:'Goals',tabS:'Report',
+todayStatus:"Today's status",catMonth:'Category monthly total',catHint:'Grows with daily expenses',dues:'Debts',
+todayLog:"Today's log",saveToday:'Save today',checklist:'Daily checklist',tomorrow:"Tomorrow's priority",
+namaz:"Today's prayers",namazHint:'Tap to mark',handCash:'Hand cash',income:'Income',expenseDetail:'Expense detail',
+catSummary:'Category summary',myGoals:'My goals',challenges:'Challenges',cleanStreak:'days clean',reports:'Monthly report',
+pdf:'📄 Full PDF',xls:'📊 Excel (CSV)',settings:'Settings',alarms:'Alarm reminders',lang:'Language',backup:'Backup',
+save:'Save',fill:'Fill all fields',saved:'Saved',noData:'No data',health:'Health & Food',calIn:'Cal in',calOut:'Burned',
+months:['January','February','March','April','May','June','July','August','September','October','November','December'],
+monthsS:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']}
+};
+const SEED={
+incomes:[{id:1,date:'2026-09-01',source:'BK Job Salary',amount:14000},{id:2,date:'2026-09-01',source:'BK Overtime',amount:3210},{id:3,date:'2026-09-01',source:'Aug Travel Reimburse',amount:2130},{id:4,date:'2026-09-01',source:'Aug Food Reimburse',amount:1500}],
+expenses:[
+{id:1,date:'2026-09-01',desc:'Gas Bill',cat:'Utility',amount:550},{id:2,date:'2026-09-01',desc:'Rickshaw Tokio',cat:'Travel',amount:120},
+{id:3,date:'2026-09-01',desc:'Water Bottle Sister',cat:'Home',amount:480},{id:4,date:'2026-09-01',desc:'Tiffin Box',cat:'Home',amount:1280},
+{id:5,date:'2026-09-01',desc:'Nasta',cat:'Food',amount:40},{id:6,date:'2026-09-01',desc:'Smoking 8pcs',cat:'Smoking',amount:56},
+{id:7,date:'2026-09-02',desc:'Breakfast',cat:'Food',amount:50},{id:8,date:'2026-09-02',desc:'Smoking',cat:'Smoking',amount:30},
+{id:9,date:'2026-09-02',desc:'Bkash Cash In',cat:'Transfer',amount:2000},{id:10,date:'2026-09-02',desc:'Olive Oil',cat:'Home',amount:350},
+{id:11,date:'2026-09-02',desc:'GF Necklace',cat:'Personal/GF',amount:950},{id:12,date:'2026-09-02',desc:'BK Food Home',cat:'Food',amount:800},
+{id:13,date:'2026-09-02',desc:'Home Travel',cat:'Travel',amount:835},{id:14,date:'2026-09-02',desc:'Nasta',cat:'Food',amount:30},
+{id:15,date:'2026-09-02',desc:'Smoking',cat:'Smoking',amount:30},{id:16,date:'2026-09-04',desc:'Father Medicine',cat:'Medicine',amount:800},
+{id:17,date:'2026-09-04',desc:'Bike Battery',cat:'Bike/Transport',amount:1150},{id:18,date:'2026-09-04',desc:'Diabetic Check',cat:'Medicine',amount:30},
+{id:19,date:'2026-09-04',desc:'Bike Oil',cat:'Bike/Transport',amount:140},{id:20,date:'2026-09-04',desc:'Smoking',cat:'Smoking',amount:20},
+{id:21,date:'2026-09-05',desc:'Bike related',cat:'Bike/Transport',amount:500},{id:22,date:'2026-09-05',desc:'Smoking',cat:'Smoking',amount:60},
+{id:23,date:'2026-09-05',desc:'Head Oil',cat:'Personal',amount:10},{id:24,date:'2026-09-05',desc:'Extra Nasta GF',cat:'Food',amount:150},
+{id:25,date:'2026-09-05',desc:'Ice Cream GF',cat:'Food',amount:140},{id:26,date:'2026-09-05',desc:'Sister School',cat:'Education',amount:820},
+{id:27,date:'2026-09-06',desc:'Smoking',cat:'Smoking',amount:75},{id:28,date:'2026-09-06',desc:'Home Bazar',cat:'Home',amount:920},
+{id:29,date:'2026-09-06',desc:'Sister Biscuits',cat:'Home',amount:350},{id:30,date:'2026-09-06',desc:'Dhaka Back',cat:'Travel',amount:750}
+],
+dues:[{id:1,date:'2026-09-01',name:'Mahin vai',amount:600,type:'lent',settled:false},{id:2,date:'2026-09-02',name:'Sorif vai',amount:1000,type:'lent',settled:false}],
+days:{},goals:[
+{id:1,title:'সিগারেট দিনে ৫ এর নিচে',cat:'Health',progress:20,done:false},
+{id:2,title:'প্রতিদিন ২ ঘণ্টা পড়া',cat:'Education',progress:30,done:false},
+{id:3,title:'মাসে ১০ হাজার সেভ',cat:'Finance',progress:50,done:false},
+{id:4,title:'৫ ওয়াক্ত নামাজ নিয়মিত',cat:'Deen',progress:25,done:false}
+],
+checklistLabels:JSON.parse(JSON.stringify(DEFAULT_CHECKS)),
+settings:{handCash:1914,openingBalance:1914,studyGoalMin:120,lang:'bn',dailyBurn:2400,goalCal:3200,calMode:'maintain',alarms:[
+  {id:'fajr',label:'ফজর রিমাইন্ডার',time:'05:00',on:false},
+  {id:'study',label:'পড়ার সময়',time:'20:00',on:false},
+  {id:'sleep',label:'ঘুমানোর রিমাইন্ডার',time:'22:30',on:false},
+  {id:'review',label:'দৈনিক রিভিউ',time:'21:00',on:false}
+]}
+};
+let _now=new Date();
+let DB,viewY=_now.getFullYear(),viewM=_now.getMonth()+1,tab='home',expFilter='all',moneySub='summary',charts={},alarmTimers=[],selectedDate=null;window.__tab=tab;
+function syncViewToToday(){const n=new Date();viewY=n.getFullYear();viewM=n.getMonth()+1;}
+
+const t=k=>(I18N[DB?.settings?.lang||'bn']||I18N.bn)[k]||k;
+const uid=()=>Date.now()+Math.floor(Math.random()*999);
+const pad=n=>String(n).padStart(2,'0');
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+function getLogDate(){return selectedDate||todayStr();}
+const mk=(y,m)=>y+'-'+pad(m); const fmt=n=>'৳'+Number(n||0).toLocaleString('bn-BD');
+const monthKey=()=>mk(viewY,viewM); const L=()=>DB.settings.lang||'bn';
+function load(){
+  try{
+    let r=localStorage.getItem(KEY);
+    // Migrate from any older key so updates never wipe user data
+    if(!r){
+      for(const k of LEGACY_KEYS){
+        const old=localStorage.getItem(k);
+        if(old){
+          r=old;
+          try{localStorage.setItem(KEY,old);}catch(e){}
+          break;
+        }
+      }
+    }
+    // Also try backup copy
+    if(!r){
+      const bak=localStorage.getItem(KEY+'_bak');
+      if(bak)r=bak;
+    }
+    DB=r?JSON.parse(r):JSON.parse(JSON.stringify(SEED));
+  }catch(e){
+    console.error('load error',e);
+    try{
+      const bak=localStorage.getItem(KEY+'_bak');
+      DB=bak?JSON.parse(bak):JSON.parse(JSON.stringify(SEED));
+    }catch{DB=JSON.parse(JSON.stringify(SEED));}
+  }
+  // Ensure all structures exist without wiping data
+  if(!DB.days)DB.days={};
+  if(!DB.incomes)DB.incomes=[];
+  if(!DB.expenses)DB.expenses=[];
+  if(!DB.dues)DB.dues=[];
+  if(!DB.goals)DB.goals=[];
+  if(!DB.settings)DB.settings={};
+  if(!DB.categories)DB.categories=CATS.map(c=>({k:c.k,bn:c.bn,en:c.en}));
+  if(!DB.checklistLabels)DB.checklistLabels=JSON.parse(JSON.stringify(DEFAULT_CHECKS));
+  if(DB.settings.openingBalance==null)DB.settings.openingBalance=DB.settings.handCash||0;
+  if(DB.settings.lang==null)DB.settings.lang='bn';
+  if(!DB.settings.alarms)DB.settings.alarms=SEED.settings.alarms;
+  if(DB.settings.dailyBurn==null)DB.settings.dailyBurn=2400;
+  if(DB.settings.goalCal==null)DB.settings.goalCal=3200;
+  if(!DB.settings.calMode)DB.settings.calMode='maintain';
+  if(!DB.foodPresets)DB.foodPresets=null;
+  // Normalize each day object
+  Object.keys(DB.days).forEach(date=>{
+    const d=DB.days[date];
+    if(!d.prayers)d.prayers={fajr:false,dhuhr:false,asr:false,maghrib:false,isha:false};
+    if(!d.checks)d.checks={};
+    if(!d.foods)d.foods=[];
+    if(!d.tasks)d.tasks=d.tomorrow?[d.tomorrow]:[];
+    if(!d.timeBlocks)d.timeBlocks={office:0,study:0,commute:0,family:0,rest:0,other:0};
+    if(d.calBurn==null)d.calBurn=0;
+    if(d.cig==null)d.cig=0;
+    if(d.studyMin==null)d.studyMin=0;
+    if(d.sleepH==null)d.sleepH=0;
+    if(d.water==null)d.water=0;
+    if(d.gymMin==null)d.gymMin=0;
+  });
+  save(); // persist migrated data under stable key
+}
+function save(){
+  try{
+    const str=JSON.stringify(DB);
+    localStorage.setItem(KEY,str);
+    // Secondary backup so one corruption never loses everything
+    localStorage.setItem(KEY+'_bak',str);
+  }catch(e){
+    console.error('save error',e);
+    try{toast('স্টোরেজ পূর্ণ — পুরনো backup export করুন');}catch(_){}
+  }
+}
+function monthIncome(){const k=monthKey();return DB.incomes.filter(i=>i.date.startsWith(k)).reduce((s,i)=>s+Number(i.amount),0);}
+function monthExpense(){const k=monthKey();return DB.expenses.filter(e=>e.date.startsWith(k)).reduce((s,e)=>s+Number(e.amount),0);}
+function openLent(){return DB.dues.filter(d=>d.type==='lent'&&!d.settled).reduce((s,d)=>s+Number(d.amount),0);}
+function openBorrowed(){return DB.dues.filter(d=>d.type==='borrowed'&&!d.settled).reduce((s,d)=>s+Number(d.amount),0);}
+function autoHand(){
+  // হাতে টাকা = আয় − খরচ − (খোলা ধার দিয়েছি) + (খোলা ধার নিয়েছি)
+  return monthIncome() - monthExpense() - openLent() + openBorrowed();
+}
+function catTotals(){const k=monthKey(),m={};DB.expenses.filter(e=>e.date.startsWith(k)).forEach(e=>{const c=e.cat||'Other';m[c]=(m[c]||0)+Number(e.amount);});return m;}
+function dayObj(date){
+  if(!DB.days[date])DB.days[date]={cig:0,studyMin:0,sleepH:0,exercise:false,gymMin:0,water:0,mood:'',screenH:0,masturbation:false,note:'',tomorrow:'',tasks:[],checks:{},prayers:{fajr:false,dhuhr:false,asr:false,maghrib:false,isha:false},foods:[],calBurn:0,timeBlocks:{office:0,study:0,commute:0,family:0,rest:0,other:0,gym:0}};
+  if(!DB.days[date].prayers)DB.days[date].prayers={fajr:false,dhuhr:false,asr:false,maghrib:false,isha:false};
+  if(!DB.days[date].checks)DB.days[date].checks={};
+  if(!DB.days[date].foods)DB.days[date].foods=[];
+  if(DB.days[date].calBurn==null)DB.days[date].calBurn=0;
+  if(!DB.days[date].timeBlocks)DB.days[date].timeBlocks={office:0,study:0,commute:0,family:0,rest:0,other:0,gym:0};
+  if(DB.days[date].gymMin==null)DB.days[date].gymMin=0;
+  if(!DB.days[date].tasks)DB.days[date].tasks=DB.days[date].tomorrow?[DB.days[date].tomorrow]:[];
+  return DB.days[date];
+}
+function prayerStats(){const k=monthKey();let total=0,done=0;Object.keys(DB.days).filter(d=>d.startsWith(k)).forEach(date=>{const p=DB.days[date].prayers||{};PRAYERS.forEach(pr=>{total++;if(p[pr.k])done++;});});return{total,done,pct:total?Math.round(done/total*100):0};}
+function dayCalIn(d){return (d.foods||[]).reduce((s,f)=>s+Number(f.cal||0),0);}
+function getPresets(){if(!DB.foodPresets||!DB.foodPresets.length){DB.foodPresets=FOOD_PRESETS.map(f=>({n:f.n,c:f.c}));}return DB.foodPresets;}
+function dayTargetCal(){return DB.settings.calMode==='gain'?Number(DB.settings.goalCal||3200):Number(DB.settings.dailyBurn||2400);}
+function dayRemainCal(d){return dayTargetCal()-dayCalIn(d);}
+
+function toast(m){const e=document.getElementById('toast');e.textContent=m;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2200);}
+function getCategories(){
+  if(!DB.categories||!DB.categories.length){
+    DB.categories=CATS.map(c=>({k:c.k,bn:c.bn,en:c.en}));
+  }
+  return DB.categories;
+}
+function catLabel(k){const c=getCategories().find(x=>x.k===k)||CATS.find(x=>x.k===k);return c?(L()==='bn'?(c.bn||c.k):(c.en||c.k)):k;}
+function ensureCat(name){
+  if(!name)return 'Other';
+  const list=getCategories();
+  let found=list.find(c=>c.k===name||c.bn===name||c.en===name);
+  if(found)return found.k;
+  const k=name.trim();
+  list.push({k:k,bn:k,en:k});
+  DB.categories=list;
+  return k;
+}
+function setupAlarms(){alarmTimers.forEach(clearTimeout);alarmTimers=[];if(!('Notification' in window))return;
+(DB.settings.alarms||[]).forEach(a=>{if(!a.on||!a.time)return;const[hh,mm]=a.time.split(':').map(Number);const now=new Date(),target=new Date();target.setHours(hh,mm,0,0);if(target<=now)target.setDate(target.getDate()+1);
+const id=setTimeout(function fire(){if(Notification.permission==='granted')new Notification('Omar Life Manager',{body:a.label,icon:'icon-192.png'});else toast('⏰ '+a.label);alarmTimers.push(setTimeout(fire,86400000));},target-now);alarmTimers.push(id);});}
+function requestNotif(){if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();}
+
+function renderNav(){const tabs=[{t:'home',ic:'🏠',l:t('tabH')},{t:'today',ic:'☀️',l:t('tabT')},{t:'money',ic:'💰',l:t('tabM')},{t:'goals',ic:'🎯',l:t('tabG')},{t:'stats',ic:'📈',l:t('tabS')}];
+const nav=document.getElementById('nav');
+nav.innerHTML=tabs.map(x=>`<button type="button" data-t="${x.t}" class="${tab===x.t?'on':''}"><span class="ic">${x.ic}</span>${x.l}</button>`).join('');
+nav.querySelectorAll('button[data-t]').forEach(function(b){
+  b.addEventListener('click',function(e){
+    e.preventDefault();
+    e.stopPropagation();
+    tab=b.getAttribute('data-t');
+    window.__tab=tab;
+    render();
+  });
+});
+}
+function renderHeader(){const inc=monthIncome(),exp=monthExpense(),hand=autoHand();
+document.getElementById('appTitle').textContent=t('app');document.getElementById('heroLbl').textContent=t('hand');
+document.getElementById('heroHand').textContent=fmt(hand);document.getElementById('heroMini').textContent=`${t('inc')} ${fmt(inc)} · ${t('exp')} ${fmt(exp)}`;
+document.getElementById('monthLbl').textContent=`${t('monthsS')[viewM-1]} ${viewY}`;
+document.getElementById('dateSub').textContent=new Date().toLocaleDateString(L()==='bn'?'bn-BD':'en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+document.getElementById('langBtn').textContent=L()==='bn'?'EN':'বাং';}
+function render(){renderHeader();renderNav();const v=document.getElementById('view');
+try{
+  if(tab==='home')v.innerHTML=viewHome();
+  else if(tab==='today')v.innerHTML=viewToday();
+  else if(tab==='money')v.innerHTML=viewMoney();
+  else if(tab==='goals')v.innerHTML=viewGoals();
+  else if(tab==='stats')v.innerHTML=viewStats();
+  else v.innerHTML='<div class="empty">Unknown tab</div>';
+}catch(err){console.error(err);v.innerHTML='<div class="card"><h2>Error</h2><p class="muted">'+String(err.message||err)+'</p><pre style="font-size:10px;overflow:auto">'+String(err.stack||'')+'</pre></div>';}
+try{bindView();}catch(err){console.error('bind',err);}
+if(tab==='stats')setTimeout(drawCharts,40);}
+
+function viewHome(){
+  const inc=monthIncome(),exp=monthExpense(),sav=inc-exp,cats=catTotals(),d=dayObj(todayStr()),ps=prayerStats();
+  const prayToday=PRAYERS.filter(p=>d.prayers[p.k]).length;
+  const calIn=dayCalIn(d);
+  const catHtml=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,a])=>`<div class="item"><div class="t"><span class="chip" style="background:${CAT_COLORS[c]||'#888'}">${catLabel(c)}</span></div><div class="a" style="color:var(--red)">${fmt(a)}</div></div>`).join('')||`<div class="empty">${t('noData')}</div>`;
+  const lent=openLent();const borrowed=openBorrowed();
+  // Status grid matching screenshot style
+  return `<div class="g2">
+<div class="stat g"><div class="n">${fmt(inc)}</div><div class="l">${t('inc')}</div></div>
+<div class="stat r"><div class="n">${fmt(exp)}</div><div class="l">${t('exp')}</div></div>
+<div class="stat y"><div class="n">${fmt(sav)}</div><div class="l">নেট</div></div>
+<div class="stat b"><div class="n">${ps.pct}%</div><div class="l">🕌 নামাজ</div></div></div>
+<div class="card" style="margin-top:10px"><h2>${t('todayStatus')}</h2>
+<div class="status-grid">
+  <div class="status-cell"><div class="val">${prayToday}/5</div><div class="lab">🕌 নামাজ</div></div>
+  <div class="status-cell"><div class="val">${d.studyMin||0}ম</div><div class="lab">📚 পড়া</div></div>
+  <div class="status-cell"><div class="val">${d.cig||0}</div><div class="lab">🚬 সিগারেট</div></div>
+  <div class="status-cell"><div class="val">${d.sleepH||0}ঘ</div><div class="lab">😴 ঘুম</div></div>
+  <div class="status-cell"><div class="val">${d.water||0}</div><div class="lab">💧 পানি</div></div>
+  <div class="status-cell"><div class="val">${d.masturbation?'হ্যাঁ':'না'}</div><div class="lab">🔥 হস্তমৈথুন</div></div>
+  <div class="status-cell"><div class="val">${d.gymMin||0}ম</div><div class="lab">🏋️ জিম</div></div>
+  <div class="status-cell"><div class="val">${d.exercise?'হ্যাঁ':'না'}</div><div class="lab">🏃 ব্যায়াম</div></div>
+</div>
+<div class="g2" style="margin-top:8px">
+  <div class="status-cell"><div class="val">${calIn}</div><div class="lab">🔥 খেয়েছি</div></div>
+  <div class="status-cell"><div class="val">${dayRemainCal(d)}</div><div class="lab">${dayRemainCal(d)>0?'🍽️ বাকি':'⚠️ বেশি'}</div></div>
+</div>
+<p class="muted" style="margin:6px 0 0">টার্গেট ${dayTargetCal()} · মোড: ${DB.settings.calMode==='gain'?'ওজন বাড়ানো':'রক্ষণাবেক্ষণ'}</p></div>
+<div class="card" style="display:none"><h2>🎯 আগামীকালের কাজ</h2>
+${(dayObj(todayStr()).tasks||[]).length?(dayObj(todayStr()).tasks||[]).map((task,i)=>`<div class="item"><div class="t">⭐ ${task}</div></div>`).join(''):'<div class="empty">আজ ট্যাব থেকে কাজ যোগ করুন</div>'}
+</div>
+<div class="card"><h2>${t('dues')}</h2><div class="item"><div class="t">দিয়েছি (ওপেন)</div><div class="a" style="color:var(--red)">${fmt(lent)}</div></div><div class="item"><div class="t">নিয়েছি (ওপেন)</div><div class="a" style="color:var(--green)">${fmt(borrowed)}</div></div></div>
+<div class="card"><h2>${t('catMonth')}</h2><p class="muted" style="margin:0 0 6px">${t('catHint')}</p>${catHtml}</div>`;
+}
+
+function gymMonthListHtml(focusDate){
+  const k=(focusDate||monthKey()).slice(0,7);
+  const rows=[];
+  Object.keys(DB.days).filter(d=>d.startsWith(k)).sort().reverse().forEach(date=>{
+    const dd=DB.days[date];
+    const mins=Number(dd.gymMin||0)||Math.round(Number((dd.timeBlocks||{}).gym||0)*60);
+    if(mins>0) rows.push('<div class="item"><div class="t">'+date+'</div><div class="a">'+mins+' মিনিট · '+(Math.round(mins/60*10)/10)+' ঘণ্টা</div></div>');
+  });
+  const total=rows.length?Object.keys(DB.days).filter(d=>d.startsWith(k)).reduce((s,date)=>{const dd=DB.days[date];return s+(Number(dd.gymMin||0)||Math.round(Number((dd.timeBlocks||{}).gym||0)*60));},0):0;
+  if(!rows.length) return '<div class="empty" style="padding:12px">এই মাসে এখনো জিম লগ নেই</div>';
+  return '<div style="margin-top:8px"><div class="item"><div class="t"><b>মাসিক মোট</b></div><div class="a" style="color:var(--sage)">'+(Math.round(total/60*10)/10)+' ঘণ্টা ('+total+' মিনিট)</div></div>'+rows.slice(0,15).join('')+'</div>';
+}
+function viewToday(){
+  try{
+  const date=getLogDate();
+  const d=dayObj(date);
+  const isToday=date===todayStr();
+  if(!d.prayers)d.prayers={fajr:false,dhuhr:false,asr:false,maghrib:false,isha:false};
+  if(!d.checks)d.checks={};
+  if(!d.foods)d.foods=[];
+  if(!d.timeBlocks)d.timeBlocks={office:0,study:0,commute:0,family:0,rest:0,other:0};
+  if(!d.tasks)d.tasks=[];
+  const namaz=PRAYERS.map(p=>'<button type="button" class="namaz-btn '+(d.prayers[p.k]?'on':'')+'" data-prayer="'+p.k+'"><span class="wn">'+(L()==='bn'?p.bn:p.en)+'</span>'+(d.prayers[p.k]?'✓':'-')+'</button>').join('');
+  const checks=(DB.checklistLabels||DEFAULT_CHECKS).map(c=>'<label class="check"><input type="checkbox" data-check="'+c.k+'" '+(d.checks[c.k]?'checked':'')+'><span>'+(L()==='bn'?c.bn:c.en)+'</span></label>').join('');
+  const tb=d.timeBlocks;
+  const tasksHtml=(dayObj(addDays(date,1)).tasks||[]).map((task,i)=>'<div class="item"><div class="t">'+task+'</div><button type="button" class="del" data-deltask="'+i+'">✕</button></div>').join('')||'<div class="empty">কোনো কাজ নেই</div>';
+  const foodsHtml=(d.foods||[]).map((f,i)=>'<span class="food-tag">'+f.name+' ('+f.cal+') <button type="button" data-delfood="'+i+'">✕</button></span>').join('')||'<span class="muted">খাবার নেই</span>';
+  let lastHtml='';
+  for(let i=0;i<7;i++){
+    const dt=new Date();dt.setDate(dt.getDate()-i);
+    const ds=dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
+    const dd=(DB.days[ds]&&logged(DB.days[ds]))?DB.days[ds]:null;
+    const pr=dd&&dd.prayers?PRAYERS.filter(p=>dd.prayers[p.k]).length:0;
+    lastHtml+='<div class="item" data-gotoday="'+ds+'" style="cursor:pointer"><div><div class="t">'+ds+(ds===todayStr()?' (আজ)':'')+'</div><div class="s">🕌 '+pr+'/5 · 🚬 '+(dd?dd.cig||0:'—')+'</div></div><div class="a">'+(dd?'✓':'+')+'</div></div>';
+  }
+  return '<div class="card"><h2>📅 লগের তারিখ</h2>'+
+    '<input type="date" id="logDatePick" value="'+date+'">'+
+    '<p class="muted">'+(isToday?'আজকের লগ':'পুরনো দিনের লগ')+'</p>'+
+    '<button type="button" class="btn sm ghost" id="logDateToday" style="margin-top:6px">আজকে ফিরে যাও</button></div>'+
+    '<div class="card"><h2>🕌 নামাজ</h2><div class="namaz-row">'+namaz+'</div></div>'+
+    '<div class="card"><h2>আজকের লগ · '+date+'</h2><div class="g2">'+
+    '<div><label class="f">🚬 সিগারেট</label><input type="number" id="tCig" value="'+(d.cig||0)+'" min="0" inputmode="numeric"></div>'+
+    '<div><label class="f">🔥 হস্তমৈথুন</label><select id="tMast"><option value="0"'+(d.masturbation?'':' selected')+'>না</option><option value="1"'+(d.masturbation?' selected':'')+'>হ্যাঁ</option></select></div>'+
+    '<div><label class="f">📚 পড়া (মিনিট)</label><input type="number" id="tStudy" value="'+(d.studyMin||0)+'" min="0" inputmode="numeric"></div>'+
+    '<div><label class="f">😴 ঘুম (ঘণ্টা)</label><input type="number" id="tSleep" value="'+(d.sleepH||0)+'" min="0" step="0.5" inputmode="decimal"></div>'+
+    '<div><label class="f">🏃 ব্যায়াম</label><select id="tEx"><option value="0"'+(d.exercise?'':' selected')+'>না</option><option value="1"'+(d.exercise?' selected':'')+'>হ্যাঁ</option></select></div>'+
+    '<div><label class="f">💧 পানি</label><input type="number" id="tWater" value="'+(d.water||0)+'" min="0" inputmode="numeric"></div>'+
+    '<div><label class="f">😊 মুড</label><select id="tMood"><option value="">-</option><option'+(d.mood==='খারাপ'?' selected':'')+'>খারাপ</option><option'+(d.mood==='মোটামুটি'?' selected':'')+'>মোটামুটি</option><option'+(d.mood==='ভালো'?' selected':'')+'>ভালো</option><option'+(d.mood==='দারুণ'?' selected':'')+'>দারুণ</option></select></div>'+
+    '<div><label class="f">📱 স্ক্রিন</label><input type="number" id="tScreen" value="'+(d.screenH||0)+'" min="0" step="0.5" inputmode="decimal"></div>'+
+    '</div><label class="f">নোট</label><textarea id="tNote" rows="2">'+(d.note||'')+'</textarea>'+
+    '<button type="button" class="btn" id="saveToday" style="margin-top:8px">আজকের ডাটা সেভ</button></div>'+
+    '<div class="card"><h2>⏱️ টাইম (ঘণ্টা)</h2><div class="g2">'+
+    '<div><label class="f">🏢 অফিস</label><input type="number" id="tbOffice" value="'+(tb.office||0)+'" min="0" step="0.5"></div>'+
+    '<div><label class="f">📚 পড়া</label><input type="number" id="tbStudy" value="'+(tb.study||0)+'" min="0" step="0.5"></div>'+
+    '<div><label class="f">🚌 যাতায়াত</label><input type="number" id="tbCommute" value="'+(tb.commute||0)+'" min="0" step="0.5"></div>'+
+    '<div><label class="f">👨‍👩‍👧 পরিবার</label><input type="number" id="tbFamily" value="'+(tb.family||0)+'" min="0" step="0.5"></div>'+
+    '<div><label class="f">😴 বিশ্রাম</label><input type="number" id="tbRest" value="'+(tb.rest||0)+'" min="0" step="0.5"></div>'+
+    '<div><label class="f">📦 অন্যান্য</label><input type="number" id="tbOther" value="'+(tb.other||0)+'" min="0" step="0.5"></div>'+
+    '<div><label class="f">🏋️ জিম (ঘণ্টা)</label><input type="number" id="tbGym" value="'+(tb.gym||0)+'" min="0" step="0.25"></div>'+
+    '</div><button type="button" class="btn sm green" id="saveTime" style="margin-top:8px">সেভ টাইম</button></div>'+
+    '<div class="card"><h2>🏋️ জিম ট্র্যাকার</h2>'+
+    '<div class="g2"><div><label class="f">আজ জিম (মিনিট)</label><input type="number" id="tGymMin" value="'+(d.gymMin||0)+'" min="0" inputmode="numeric"></div>'+
+    '<div class="stat g"><div class="n">'+(d.gymMin||0)+'</div><div class="l">মিনিট আজ</div></div></div>'+
+    '<p class="muted" style="margin:6px 0 0">মাসিক জিম হিস্ট্রি নিচে · সেভ আজকের ডাটা দিলেও সেভ হবে</p>'+
+    gymMonthListHtml(date)+
+    '</div>'+
+    '<div class="card"><h2>🥗 স্বাস্থ্য ও ক্যালরি</h2>'+
+    '<div class="seg" style="margin-bottom:8px">'+
+    '<button type="button" data-cmode="maintain" class="'+(DB.settings.calMode!=='gain'?'on':'')+'">রক্ষণাবেক্ষণ ২৪০০</button>'+
+    '<button type="button" data-cmode="gain" class="'+(DB.settings.calMode==='gain'?'on':'')+'">ওজন বাড়ানো ৩২০০</button>'+
+    '</div>'+
+    '<div class="g2">'+
+    '<div class="stat y"><div class="n">'+dayCalIn(d)+'</div><div class="l">খেয়েছি</div></div>'+
+    '<div class="stat b"><div class="n">'+dayTargetCal()+'</div><div class="l">টার্গেট</div></div>'+
+    '<div class="stat '+(dayRemainCal(d)>0?'g':'r')+'"><div class="n">'+Math.abs(dayRemainCal(d))+'</div><div class="l">'+(dayRemainCal(d)>0?'আর খেতে হবে':'বেশি খেয়েছি')+'</div></div>'+
+    '<div class="stat g"><div class="n">'+(d.calBurn||0)+'</div><div class="l">বার্ন</div></div>'+
+    '</div>'+
+    '<p class="muted" style="margin:6px 0">টার্গেট '+dayTargetCal()+' · মোড: '+(DB.settings.calMode==='gain'?'ওজন বাড়ানো':'রক্ষণাবেক্ষণ')+'</p>'+
+    '<label class="f">আজ যা খেয়েছি</label>'+
+    '<div style="margin:6px 0">'+foodsHtml+'</div>'+
+    '<label class="f">দ্রুত যোগ (ট্যাপ করুন)</label>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">'+getPresets().map(function(f,i){return '<button type="button" class="fchip" data-quickfood="'+i+'" style="border:1px solid var(--line)">'+(f.n)+' · '+f.c+'</button>';}).join('')+'</div>'+
+    '<button type="button" class="btn sm ghost" id="editPresetsBtn" style="margin-bottom:8px">✏️ প্রিসেট এডিট</button>'+
+    '<div class="g2"><input type="text" id="foodName" placeholder="অন্য খাবারের নাম"><input type="number" id="foodCal" placeholder="ক্যালরি" inputmode="numeric"></div>'+
+    '<button type="button" class="btn sm green" id="addFood" style="margin-top:6px">+ কাস্টম খাবার</button>'+
+    '<label class="f">বার্ন ক্যালরি</label><input type="number" id="tBurn" value="'+(d.calBurn||0)+'" inputmode="numeric">'+
+    '<button type="button" class="btn sm" id="saveBurn" style="margin-top:6px">সেভ বার্ন</button></div>'+
+    '<div class="card"><h2>চেকলিস্ট</h2>'+checks+'</div>'+
+    '<div class="card"><h2>🎯 আগামীকালের কাজ</h2>'+tasksHtml+
+    '<div class="g2" style="margin-top:6px"><input type="text" id="newTask" placeholder="নতুন কাজ"><button type="button" class="btn sm gold" id="addTask">+</button></div></div>'+
+    '<div class="card"><h2>📊 শেষ ৭ দিন</h2>'+lastHtml+'</div>';
+  }catch(e){console.error(e);return '<div class="card"><h2>আজ ট্যাব এরর</h2><p>'+e.message+'</p><pre style="font-size:10px">'+e.stack+'</pre></div>';}
+}
+function viewMoney(){
+  const k=monthKey();
+  const incomes=DB.incomes.filter(i=>i.date.startsWith(k)).sort((a,b)=>b.date.localeCompare(a.date));
+  const expenses=DB.expenses.filter(e=>e.date.startsWith(k)).sort((a,b)=>b.date.localeCompare(a.date));
+  const filtered=expFilter==='all'?expenses:expenses.filter(e=>e.cat===expFilter);
+  const cats=catTotals();
+  const catChips=`<button type="button" class="fchip ${expFilter==='all'?'on':''}" data-f="all">সব</button>`+Object.keys(cats).sort().map(c=>`<button type="button" class="fchip ${expFilter===c?'on':''}" data-f="${c}">${catLabel(c)}</button>`).join('');
+  const catSum=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,a])=>`<div class="item"><div class="t"><span class="chip" style="background:${CAT_COLORS[c]||'#888'}">${catLabel(c)}</span></div><div class="a">${fmt(a)}</div></div>`).join('')||`<div class="empty">${t('noData')}</div>`;
+  const subBtn=(id,label)=>`<button type="button" class="${moneySub===id?'on':''}" data-msub="${id}">${label}</button>`;
+  let body='';
+  if(moneySub==='summary'){
+    body=`<div class="card"><h2>${t('handCash')}</h2>
+<div class="stat g" style="margin-bottom:6px"><div class="n">${fmt(autoHand())}</div><div class="l">আয় − খরচ − ওপেন ধার</div></div>
+<p class="muted">আয় ${fmt(monthIncome())} − খরচ ${fmt(monthExpense())} − ধার ${fmt(openLent())} + নিয়েছি ${fmt(openBorrowed())}</p></div>
+<div class="card"><h2>${t('catSummary')} · ${fmt(monthExpense())}</h2>${catSum}</div>`;
+  } else if(moneySub==='expense'){
+    body=`<div class="card"><h2>${t('expenseDetail')} · ${fmt(monthExpense())}</h2>
+<div class="filters">${catChips}</div>
+${filtered.map(e=>`<div class="item"><div><div class="t">${e.desc}</div><div class="s">${e.date} · <span class="chip" style="background:${CAT_COLORS[e.cat]||'#888'}">${catLabel(e.cat)}</span></div></div><div class="a" style="color:var(--red)">${fmt(e.amount)}</div><button type="button" class="del" data-delexp="${e.id}">✕</button></div>`).join('')||`<div class="empty">${t('noData')}</div>`}</div>`;
+  } else if(moneySub==='income'){
+    body=`<div class="card"><h2>${t('income')} · ${fmt(monthIncome())}</h2>
+${incomes.map(i=>`<div class="item"><div><div class="t">${i.source}</div><div class="s">${i.date}</div></div><div class="a" style="color:var(--green)">${fmt(i.amount)}</div><button type="button" class="del" data-delinc="${i.id}">✕</button></div>`).join('')||`<div class="empty">${t('noData')}</div>`}</div>`;
+  } else {
+    body=`<div class="card"><h2>${t('dues')}</h2>
+<p class="muted" style="margin:0 0 6px">ওপেন = হাত থেকে কম · ক্লোজ = ফিরে যোগ</p>
+${DB.dues.length?DB.dues.slice().sort((a,b)=>(a.settled?1:0)-(b.settled?1:0)||b.date.localeCompare(a.date)).map(d=>`<div class="item" style="align-items:flex-start">
+<div style="flex:1"><div class="t ${d.settled?'muted':''}" style="${d.settled?'text-decoration:line-through':''}">${d.name}</div>
+<div class="s">${d.date} · ${d.type==='lent'?'দিয়েছি':'নিয়েছি'}${d.settled&&d.closedDate?' · বন্ধ: '+d.closedDate:''}</div>
+<div class="s">${d.settled?'🔒 ক্লোজড':'🔓 ওপেন'}</div></div>
+<div class="a" style="color:${d.type==='lent'?'var(--red)':'var(--green)'}">${fmt(d.amount)}</div>
+<div style="display:flex;flex-direction:column;gap:2px">
+${!d.settled?`<button type="button" class="btn sm green" style="padding:4px 8px;font-size:11px" data-closedue="${d.id}">ক্লোজ</button>`:`<button type="button" class="btn sm ghost" style="padding:4px 8px;font-size:11px" data-reopendue="${d.id}">ওপেন</button>`}
+<button type="button" class="del" data-deldue="${d.id}">✕</button>
+</div></div>`).join(''):`<div class="empty">${t('noData')}</div>`}</div>`;
+  }
+  return `<div class="msub">${subBtn('summary','সামারি')}${subBtn('expense','খরচ')}${subBtn('income','আয়')}${subBtn('dues','ধার')}</div>${body}`;
+}
+
+function viewGoals(){
+  const list=DB.goals.slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0));
+  return `<div class="card"><h2>🎯 লক্ষ্য কীভাবে ব্যবহার করবেন</h2>
+<p class="muted" style="margin:0;line-height:1.5">
+• এখানে বড় লক্ষ্য লিখুন (যেমন: সিগারেট ছাড়া, ৫ ওয়াক্ত নামাজ)<br>
+• নিচের স্লাইডার দিয়ে কত % এগিয়েছেন সেট করুন<br>
+• ✓ চাপলে সম্পন্ন হবে<br>
+• ছোট দৈনিক কাজ “আজ” ট্যাবের “আগামীকালের কাজ” এ রাখুন — সেগুলো হোমে দেখাবে
+</p></div>
+<div class="card"><h2>${t('myGoals')}</h2>${list.map(g=>`<div class="item" style="align-items:flex-start"><div style="flex:1"><div class="t ${g.done?'muted':''}" style="${g.done?'text-decoration:line-through':''}">${g.title}</div><div class="s">${g.cat} · ${g.progress||0}%</div><div class="prog"><i style="width:${g.progress||0}%"></i></div><input type="range" min="0" max="100" value="${g.progress||0}" data-gprog="${g.id}" style="width:100%;accent-color:var(--red)"></div><div style="display:flex;flex-direction:column;gap:2px"><button class="del" data-gtoggle="${g.id}">${g.done?'↩':'✓'}</button><button class="del" data-gdel="${g.id}">✕</button></div></div>`).join('')||`<div class="empty">${t('noData')} — + দিয়ে যোগ করুন</div>`}</div>
+<div class="card"><h2>💡 চ্যালেঞ্জ আইডিয়া</h2><div class="muted">• ৭ দিন সিগারেট ছাড়া<br>• ৫ ওয়াক্ত নামাজ ৩০ দিন<br>• সকাল ৬টায় উঠা<br>• মাসে ১টা বই<br>• অফিস ৮ ঘণ্টার মধ্যে রাখা</div></div>`;
+}
+function viewStats(){
+  const cats=catTotals(),k=monthKey(),ps=prayerStats();
+  let cigTotal=0,studyTotal=0,calInM=0,calOutM=0,gymTotal=0;
+  Object.keys(DB.days).filter(d=>d.startsWith(k)).forEach(date=>{const dd=DB.days[date];cigTotal+=Number(dd.cig||0);studyTotal+=Number(dd.studyMin||0);calInM+=dayCalIn(dd);calOutM+=Number(dd.calBurn||0);gymTotal+=Number(dd.gymMin||0)||Math.round(Number((dd.timeBlocks||{}).gym||0)*60);});
+  let streak=0;const sorted=Object.keys(DB.days).sort().reverse();for(const date of sorted){if(!logged(DB.days[date]))continue;if(DB.days[date].masturbation)break;streak++;}
+  // month day-by-day status
+  const daysInMonth=new Date(viewY,viewM,0).getDate();
+  let dayGrid='';
+  for(let day=1;day<=daysInMonth;day++){
+    const ds=mk(viewY,viewM)+'-'+pad(day);
+    const dd=(DB.days[ds]&&logged(DB.days[ds]))?DB.days[ds]:null;
+    let color='#e8e0d0',title=ds+' — লগ নেই';
+    if(dd){
+      const pr=PRAYERS.filter(p=>dd.prayers&&dd.prayers[p.k]).length;
+      if(pr>=5){color='#3E6B4F';title=ds+' — নামাজ ৫/৫';}
+      else if(pr>=3){color='#A9782F';title=ds+' — নামাজ '+pr+'/5';}
+      else {color='#8B2635';title=ds+' — নামাজ '+pr+'/5 · cig '+(dd.cig||0);}
+    }
+    dayGrid+=`<div data-gotoday="${ds}" title="${title}" style="width:28px;height:28px;border-radius:6px;background:${color};display:inline-flex;align-items:center;justify-content:center;font-size:10px;color:#fff;margin:2px;cursor:pointer">${day}</div>`;
+  }
+  return `<div class="streak"><div class="big">${streak}</div><div>${t('cleanStreak')}</div></div>
+<div class="g2">
+<div class="stat b"><div class="n">${ps.done}/${ps.total||0}</div><div class="l">🕌 ${ps.pct}%</div></div>
+<div class="stat r"><div class="n">${cigTotal}</div><div class="l">🚬 pcs</div></div>
+<div class="stat y"><div class="n">${calInM}</div><div class="l">🔥 ক্যালরি ইন</div></div>
+<div class="stat g"><div class="n">${calOutM}</div><div class="l">💪 বার্ন</div></div>
+<div class="stat b"><div class="n">${Math.round(gymTotal/60*10)/10}ঘ</div><div class="l">🏋️ জিম</div></div>
+</div>
+<div class="card" style="margin-top:10px"><h2>📅 ${t('months')[viewM-1]} ${viewY} — দিনভিত্তিক অবস্থা</h2>
+<p class="muted">সবুজ=ভালো · সোনালি=মোটামুটি · লাল=কম · ধূসর=লগ নেই · ট্যাপ=সেই দিন</p>
+<div style="text-align:center">${dayGrid}</div></div>
+<div class="card"><h2>খরচের অনুপাত</h2><canvas id="pieChart" height="180"></canvas></div>
+<div class="card"><h2>আয় vs খরচ</h2><canvas id="barChart" height="140"></canvas></div>
+<div class="card"><h2>${t('reports')}</h2>
+<div class="row-btns">
+<button class="btn sm" id="pdfBtn">📄 মাসিক রিপোর্ট (বাংলা)</button>
+<button class="btn sm gold" id="yearPdfBtn">📄 বার্ষিক রিপোর্ট (বাংলা)</button>
+<button class="btn sm green" id="xlsBtn">${t('xls')}</button>
+</div>
+<p class="muted" style="margin-top:6px">মাসিক = সিলেক্টেড মাস · বার্ষিক = পুরো বছরের সব মাস</p></div>`;
+}
+function drawCharts(){const cats=catTotals();const keys=Object.keys(cats),labels=keys.map(catLabel),values=Object.values(cats),colors=keys.map(k=>CAT_COLORS[k]||'#999');
+if(charts.pie)charts.pie.destroy();
+if(labels.length&&document.getElementById('pieChart'))charts.pie=new Chart(document.getElementById('pieChart'),{type:'doughnut',data:{labels,datasets:[{data:values,backgroundColor:colors,borderWidth:0}]},options:{plugins:{legend:{position:'bottom',labels:{boxWidth:9,font:{size:9}}}},cutout:'52%'}});
+if(charts.bar)charts.bar.destroy();
+if(document.getElementById('barChart'))charts.bar=new Chart(document.getElementById('barChart'),{type:'bar',data:{labels:[t('inc'),t('exp'),'নেট'],datasets:[{data:[monthIncome(),monthExpense(),Math.max(0,monthIncome()-monthExpense())],backgroundColor:['#3E6B4F','#8B2635','#A9782F'],borderRadius:6,borderSkipped:false}]},options:{plugins:{legend:{display:false}},scales:{y:{ticks:{font:{size:9}}},x:{ticks:{font:{size:10}}}}}});}
+
+function bindView(){
+  const val=id=>{const e=document.getElementById(id);return e?e.value:'';};
+  const st=document.getElementById('saveToday');
+  if(st)st.onclick=()=>{
+    const d=dayObj(getLogDate());
+    d.saved=true;d.cig=+val('tCig')||0;
+    d.masturbation=val('tMast')==='1';
+    d.studyMin=+val('tStudy')||0;
+    d.sleepH=+val('tSleep')||0;
+    d.exercise=val('tEx')==='1';
+    d.water=+val('tWater')||0;
+    d.mood=val('tMood');
+    d.screenH=+val('tScreen')||0;
+    d.note=(val('tNote')||'').trim();
+    d.gymMin=+val('tGymMin')||0;
+    if(!d.timeBlocks)d.timeBlocks={};
+    if(val('tbGym')!=='') d.timeBlocks.gym=+val('tbGym')||0;
+    save();toast(t('saved')+' · '+getLogDate());render();
+  };
+  document.querySelectorAll('[data-check]').forEach(el=>{
+    el.onchange=()=>{dayObj(getLogDate()).checks[el.dataset.check]=el.checked;save();};
+  });
+  document.querySelectorAll('[data-prayer]').forEach(el=>{
+    el.onclick=()=>{const d=dayObj(getLogDate());d.prayers[el.dataset.prayer]=!d.prayers[el.dataset.prayer];save();render();};
+  });
+  const scl=document.getElementById('saveCheckLabels');
+  if(scl)scl.onclick=()=>{
+    document.querySelectorAll('[data-clab]').forEach(inp=>{
+      const item=(DB.checklistLabels||[]).find(x=>x.k===inp.dataset.clab);
+      if(item){if(L()==='bn')item.bn=inp.value;else item.en=inp.value;}
+    });
+    save();toast(t('saved'));
+  };
+  const af=document.getElementById('addFood');
+  if(af)af.onclick=()=>{
+    const d=dayObj(getLogDate());
+    let name=(val('foodName')||'').trim(), cal=+val('foodCal')||0;
+    const fp=document.getElementById('foodPreset');
+    if(fp&&fp.value){const parts=fp.value.split('|');if(!name)name=parts[0];if(!cal)cal=+parts[1]||0;}
+    if(!name)return toast(t('fill'));
+    if(!d.foods)d.foods=[];
+    d.foods.push({name,cal});save();render();
+  };
+  document.querySelectorAll('[data-delfood]').forEach(btn=>{
+    btn.onclick=()=>{const d=dayObj(getLogDate());d.foods.splice(+btn.dataset.delfood,1);save();render();};
+  });
+  document.querySelectorAll('[data-quickfood]').forEach(btn=>{
+    btn.onclick=()=>{const f=getPresets()[+btn.dataset.quickfood];if(!f)return;const d=dayObj(getLogDate());if(!d.foods)d.foods=[];d.foods.push({name:f.n,cal:Number(f.c)||0});save();toast(f.n+' +'+f.c);render();};
+  });
+  document.querySelectorAll('[data-cmode]').forEach(btn=>{
+    btn.onclick=()=>{DB.settings.calMode=btn.dataset.cmode;save();render();};
+  });
+  const ep=document.getElementById('editPresetsBtn');
+  if(ep)ep.onclick=()=>{
+    const list=getPresets();
+    openModal('<h3>খাবার প্রিসেট এডিট</h3><div id="presetEditList">'+
+      list.map((f,i)=>'<div class="item"><input data-pn="'+i+'" value="'+String(f.n).replace(/"/g,'&quot;')+'" style="flex:2"><input data-pc="'+i+'" type="number" value="'+f.c+'" style="flex:1;width:70px"><button type="button" class="del" data-pdel="'+i+'">✕</button></div>').join('')+
+      '</div><div class="g2" style="margin-top:8px"><input id="npn" placeholder="নতুন"><input id="npc" type="number" placeholder="cal"></div>'+
+      '<button type="button" class="btn sm green" id="addPreset" style="margin-top:6px">+</button>'+
+      '<button type="button" class="btn" id="savePresets" style="margin-top:8px">সেভ</button>');
+    document.getElementById('addPreset').onclick=()=>{const n=document.getElementById('npn').value.trim(),c=+document.getElementById('npc').value||0;if(!n)return toast(t('fill'));getPresets().push({n,c});save();ep.onclick();};
+    document.querySelectorAll('[data-pdel]').forEach(b=>b.onclick=()=>{getPresets().splice(+b.dataset.pdel,1);save();ep.onclick();});
+    document.getElementById('savePresets').onclick=()=>{
+      document.querySelectorAll('[data-pn]').forEach(inp=>{getPresets()[+inp.dataset.pn].n=inp.value.trim()||getPresets()[+inp.dataset.pn].n;});
+      document.querySelectorAll('[data-pc]').forEach(inp=>{getPresets()[+inp.dataset.pc].c=+inp.value||0;});
+      save();closeModal();toast(t('saved'));render();
+    };
+  };
+  const sh=document.getElementById('saveOpen');
+  if(sh)sh.onclick=()=>{DB.settings.openingBalance=+val('openBal')||0;save();toast(t('saved'));render();};
+  document.querySelectorAll('[data-f]').forEach(el=>{el.onclick=()=>{expFilter=el.dataset.f;render();};});
+  document.querySelectorAll('[data-msub]').forEach(el=>{el.onclick=()=>{moneySub=el.dataset.msub;render();};});
+  document.querySelectorAll('[data-delinc]').forEach(el=>{el.onclick=()=>{if(confirm('Delete?')){DB.incomes=DB.incomes.filter(x=>x.id!=el.dataset.delinc);save();render();}};});
+  document.querySelectorAll('[data-delexp]').forEach(el=>{el.onclick=()=>{if(confirm('Delete?')){DB.expenses=DB.expenses.filter(x=>x.id!=el.dataset.delexp);save();render();}};});
+  document.querySelectorAll('[data-deldue]').forEach(el=>{el.onclick=()=>{if(confirm('Delete?')){DB.dues=DB.dues.filter(x=>x.id!=el.dataset.deldue);save();render();}};});
+  document.querySelectorAll('[data-closedue]').forEach(el=>{el.onclick=()=>{const d=DB.dues.find(x=>x.id==el.dataset.closedue);if(d){d.settled=true;d.closedDate=todayStr();save();toast('ধার ক্লোজ');render();}};});
+  document.querySelectorAll('[data-reopendue]').forEach(el=>{el.onclick=()=>{const d=DB.dues.find(x=>x.id==el.dataset.reopendue);if(d){d.settled=false;delete d.closedDate;save();toast('ওপেন');render();}};});
+  document.querySelectorAll('[data-gprog]').forEach(el=>{el.onchange=()=>{const g=DB.goals.find(x=>x.id==el.dataset.gprog);if(g){g.progress=+el.value;if(g.progress>=100)g.done=true;save();render();}};});
+  document.querySelectorAll('[data-gtoggle]').forEach(el=>{el.onclick=()=>{const g=DB.goals.find(x=>x.id==el.dataset.gtoggle);if(g){g.done=!g.done;if(g.done)g.progress=100;save();render();}};});
+  document.querySelectorAll('[data-gdel]').forEach(el=>{el.onclick=()=>{if(confirm('Delete?')){DB.goals=DB.goals.filter(x=>x.id!=el.dataset.gdel);save();render();}};});
+  const ldp=document.getElementById('logDatePick');
+  if(ldp)ldp.onchange=()=>{selectedDate=ldp.value||null;render();};
+  const ldt=document.getElementById('logDateToday');
+  if(ldt)ldt.onclick=()=>{selectedDate=todayStr();render();};
+  const sb=document.getElementById('saveBurn');
+  if(sb)sb.onclick=()=>{dayObj(getLogDate()).calBurn=+val('tBurn')||0;save();toast(t('saved'));render();};
+  const stime=document.getElementById('saveTime');
+  if(stime)stime.onclick=()=>{
+    const d=dayObj(getLogDate());
+    d.timeBlocks={office:+val('tbOffice')||0,study:+val('tbStudy')||0,commute:+val('tbCommute')||0,family:+val('tbFamily')||0,rest:+val('tbRest')||0,other:+val('tbOther')||0,gym:+val('tbGym')||0};
+    if(+val('tbGym')) d.gymMin=Math.round((+val('tbGym')||0)*60);
+    save();toast(t('saved'));render();
+  };
+  const at=document.getElementById('addTask');
+  if(at)at.onclick=()=>{
+    const v=(val('newTask')||'').trim();if(!v)return toast(t('fill'));
+    const d=dayObj(addDays(getLogDate(),1));if(!d.tasks)d.tasks=[];d.tasks.push(v);save();render();
+  };
+  document.querySelectorAll('[data-deltask]').forEach(btn=>{
+    btn.onclick=()=>{const d=dayObj(addDays(getLogDate(),1));d.tasks.splice(+btn.dataset.deltask,1);save();render();};
+  });
+  document.querySelectorAll('[data-gotoday]').forEach(el=>{
+    el.onclick=()=>{selectedDate=el.dataset.gotoday;tab='today';render();};
+  });
+  const ypdf=document.getElementById('yearPdfBtn');if(ypdf)ypdf.onclick=()=>genPrintReport(true);
+  const pdfB=document.getElementById('pdfBtn');if(pdfB)pdfB.onclick=()=>genPrintReport(false);
+  const pdfB2=document.getElementById('pdfBtnEn');if(pdfB2)pdfB2.onclick=()=>genPDF(false);
+  const xlsB=document.getElementById('xlsBtn');if(xlsB)xlsB.onclick=genExcel;
+  const fp=document.getElementById('foodPreset');
+  if(fp)fp.onchange=function(){if(this.value){const p=this.value.split('|');const n=document.getElementById('foodName');const c=document.getElementById('foodCal');if(n)n.value=p[0];if(c)c.value=p[1];}};
+}
+
+function genPrintReport(yearly){
+  const yearlyMode=!!yearly;
+  const k=monthKey();
+  const yearPrefix=String(viewY);
+  const filterByPeriod=d=>yearlyMode?String(d).startsWith(yearPrefix):String(d).startsWith(k);
+  const inc=DB.incomes.filter(i=>filterByPeriod(i.date)).reduce((s,i)=>s+Number(i.amount),0);
+  const exp=DB.expenses.filter(e=>filterByPeriod(e.date)).reduce((s,e)=>s+Number(e.amount),0);
+  const cats={};DB.expenses.filter(e=>filterByPeriod(e.date)).forEach(e=>{const c=e.cat||'Other';cats[c]=(cats[c]||0)+Number(e.amount);});
+  const periodLabel=yearlyMode?('বছর '+viewY):((t('months')[viewM-1]||'')+' '+viewY);
+
+  // Habits aggregation
+  let cigT=0,studyT=0,sleepT=0,waterT=0,calInT=0,calOutT=0,mastDays=0,daysCount=0,prayDone=0,prayTotal=0,gymT=0;
+  const dayRows=[];
+  const foodRows=[];
+  Object.keys(DB.days).filter(d=>filterByPeriod(d)).sort().forEach(date=>{
+    const dd=DB.days[date]||{};
+    daysCount++;
+    cigT+=Number(dd.cig||0);
+    studyT+=Number(dd.studyMin||0);
+    sleepT+=Number(dd.sleepH||0);
+    waterT+=Number(dd.water||0);
+    calInT+=dayCalIn(dd);
+    calOutT+=Number(dd.calBurn||0);
+    if(dd.masturbation)mastDays++;
+    gymT+=Number(dd.gymMin||0)||Math.round(Number((dd.timeBlocks||{}).gym||0)*60);
+    const pr=dd.prayers||{};
+    let pCount=0;
+    PRAYERS.forEach(p=>{prayTotal++;if(pr[p.k]){prayDone++;pCount++;}});
+    const tb=dd.timeBlocks||{};
+    dayRows.push('<tr><td>'+date+'</td><td>'+pCount+'/5</td><td>'+(dd.cig||0)+'</td><td>'+(dd.studyMin||0)+'ম</td><td>'+(dd.sleepH||0)+'ঘ</td><td>'+(dd.water||0)+'</td><td>'+(dd.masturbation?'হ্যাঁ':'না')+'</td><td>'+dayCalIn(dd)+'</td><td>'+(dd.calBurn||0)+'</td><td>'+(dd.mood||'—')+'</td></tr>');
+    if((dd.foods||[]).length){
+      foodRows.push('<tr><td>'+date+'</td><td>'+dd.foods.map(f=>f.name+' ('+f.cal+')').join(', ')+'</td><td>'+dayCalIn(dd)+'</td></tr>');
+    }
+  });
+
+  let catRows=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,a])=>'<tr><td>'+c+'</td><td style="text-align:right">'+a+'</td></tr>').join('');
+  let expRows=DB.expenses.filter(e=>filterByPeriod(e.date)).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>'<tr><td>'+e.date+'</td><td>'+e.desc+'</td><td>'+e.cat+'</td><td style="text-align:right">'+e.amount+'</td></tr>').join('');
+  let incRows=DB.incomes.filter(i=>filterByPeriod(i.date)).sort((a,b)=>a.date.localeCompare(b.date)).map(i=>'<tr><td>'+i.date+'</td><td>'+i.source+'</td><td style="text-align:right">'+i.amount+'</td></tr>').join('');
+  let dueRows=DB.dues.map(d=>'<tr><td>'+d.date+'</td><td>'+d.name+'</td><td>'+(d.type==='lent'?'দিয়েছি':'নিয়েছি')+'</td><td style="text-align:right">'+d.amount+'</td><td>'+(d.settled?('ক্লোজ '+(d.closedDate||'')):'ওপেন')+'</td></tr>').join('');
+  let goalRows=DB.goals.map(g=>'<tr><td>'+g.title+'</td><td>'+(g.cat||'')+'</td><td>'+(g.progress||0)+'%</td><td>'+(g.done?'সম্পন্ন':'চলমান')+'</td></tr>').join('');
+
+  const w=window.open('','_blank');
+  if(!w){toast('পপআপ ব্লক — অনুমতি দিন');return;}
+  w.document.write('<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>রিপোর্ট '+periodLabel+'</title>'+
+'<style>body{font-family:system-ui,\'Noto Sans Bengali\',sans-serif;padding:20px;color:#1a1510;max-width:900px;margin:0 auto;font-size:13px}'+
+'h1{color:#12302F;font-size:22px;margin:0 0 4px}h2{color:#1A3F3E;font-size:15px;border-bottom:2px solid #D4B896;padding-bottom:4px;margin-top:22px}'+
+'table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #ddd;padding:6px 8px;text-align:left}'+
+'th{background:#12302F;color:#fff;font-size:12px}tr:nth-child(even){background:#f9f5ef}.total{font-weight:bold;background:#ebe6de}'+
+'.meta{color:#666;font-size:12px;margin-bottom:12px}.sum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}'+
+'.sum div{background:#f4f0ea;padding:10px;border-radius:8px}@media print{button{display:none}body{padding:0}}</style></head><body>'+
+'<button onclick="window.print()" style="padding:10px 16px;background:#12302F;color:#fff;border:none;border-radius:8px;font-size:14px;cursor:pointer;margin-bottom:12px">🖨️ প্রিন্ট / PDF সেভ</button>'+
+'<h1>Omar Life Manager — পূর্ণ রিপোর্ট</h1>'+
+'<div class="meta">'+periodLabel+' · তৈরি: '+todayStr()+' · লগ দিন: '+daysCount+'</div>'+
+'<h2>১. আর্থিক সামারি</h2>'+
+'<div class="sum"><div>আয়: <b>'+inc+'</b> টাকা</div><div>খরচ: <b>'+exp+'</b> টাকা</div>'+
+'<div>নেট: <b>'+(inc-exp)+'</b> টাকা</div><div>হাতে: <b>'+(yearlyMode?(inc-exp):autoHand())+'</b> টাকা</div></div>'+
+'<h2>২. ক্যাটাগরি মোট</h2>'+
+'<table><tr><th>ক্যাটাগরি</th><th>টাকা</th></tr>'+(catRows||'<tr><td colspan="2">নেই</td></tr>')+
+'<tr class="total"><td>মোট</td><td style="text-align:right">'+exp+'</td></tr></table>'+
+'<h2>৩. আয় বিস্তারিত</h2>'+
+'<table><tr><th>তারিখ</th><th>উৎস</th><th>টাকা</th></tr>'+(incRows||'<tr><td colspan="3">নেই</td></tr>')+
+'<tr class="total"><td></td><td>মোট</td><td style="text-align:right">'+inc+'</td></tr></table>'+
+'<h2>৪. খরচ বিস্তারিত</h2>'+
+'<table><tr><th>তারিখ</th><th>বিবরণ</th><th>ক্যাটাগরি</th><th>টাকা</th></tr>'+(expRows||'<tr><td colspan="4">নেই</td></tr>')+
+'<tr class="total"><td></td><td colspan="2">মোট</td><td style="text-align:right">'+exp+'</td></tr></table>'+
+'<h2>৫. ধার হিস্ট্রি</h2>'+
+'<table><tr><th>তারিখ</th><th>নাম</th><th>ধরন</th><th>টাকা</th><th>স্ট্যাটাস</th></tr>'+(dueRows||'<tr><td colspan="5">নেই</td></tr>')+'</table>'+
+'<h2>৬. অভ্যাস ও স্বাস্থ্য সামারি</h2>'+
+'<div class="sum">'+
+'<div>সিগারেট: <b>'+cigT+'</b> পিস</div>'+
+'<div>পড়া: <b>'+(Math.round(studyT/60*10)/10)+'</b> ঘণ্টা</div>'+
+'<div>ঘুম মোট: <b>'+sleepT+'</b> ঘণ্টা</div>'+
+'<div>পানি: <b>'+waterT+'</b> গ্লাস</div>'+
+'<div>ক্যালরি ইন: <b>'+calInT+'</b></div>'+
+'<div>বার্ন: <b>'+calOutT+'</b></div>'+
+'<div>নামাজ: <b>'+prayDone+'/'+prayTotal+'</b> ('+(prayTotal?Math.round(prayDone/prayTotal*100):0)+'%)</div>'+
+'<div>হস্তমৈথুন দিন: <b>'+mastDays+'</b></div>'+
+'<div>জিম: <b>'+(Math.round(gymT/60*10)/10)+'</b> ঘণ্টা ('+gymT+' মিনিট)</div>'+
+'</div>'+
+'<h2>৭. দৈনিক লগ (নামাজ, সিগারেট, পড়া, ঘুম, পানি, হস্তমৈথুন, ক্যালরি)</h2>'+
+'<table><tr><th>তারিখ</th><th>নামাজ</th><th>সিগ</th><th>পড়া</th><th>ঘুম</th><th>পানি</th><th>হস্ত</th><th>CalIn</th><th>Burn</th><th>মুড</th></tr>'+
+(dayRows.join('')||'<tr><td colspan="10">এই সময়ে কোনো দৈনিক লগ নেই — আজ ট্যাব থেকে সেভ করুন</td></tr>')+'</table>'+
+'<h2>৮. খাবার লগ</h2>'+
+'<table><tr><th>তারিখ</th><th>খাবার</th><th>ক্যালরি</th></tr>'+
+(foodRows.join('')||'<tr><td colspan="3">খাবার লগ নেই</td></tr>')+'</table>'+
+'<h2>৯. লক্ষ্য</h2>'+
+'<table><tr><th>লক্ষ্য</th><th>ক্যাটাগরি</th><th>প্রোগ্রেস</th><th>স্ট্যাটাস</th></tr>'+
+(goalRows||'<tr><td colspan="4">নেই</td></tr>')+'</table>'+
+'<p style="margin-top:28px;color:#888;font-size:11px">Omar Life Manager · সম্পূর্ণ ব্যক্তিগত রিপোর্ট · বাংলা সাপোর্টেড · Print → Save as PDF</p>'+
+'</body></html>');
+  w.document.close();
+  toast('পূর্ণ রিপোর্ট খোলা · Print দিয়ে PDF সেভ করুন');
+}
+
+function genPDF(yearly){
+  try{
+    const {jsPDF}=window.jspdf;
+    const doc=new jsPDF();
+    const yearlyMode=!!yearly;
+    const k=monthKey();
+    const yearPrefix=String(viewY);
+    function filterByPeriod(dateStr){
+      if(yearlyMode) return dateStr.startsWith(yearPrefix);
+      return dateStr.startsWith(k);
+    }
+    function periodIncome(){return DB.incomes.filter(i=>filterByPeriod(i.date)).reduce((s,i)=>s+Number(i.amount),0);}
+    function periodExpense(){return DB.expenses.filter(e=>filterByPeriod(e.date)).reduce((s,e)=>s+Number(e.amount),0);}
+    function periodCats(){const m={};DB.expenses.filter(e=>filterByPeriod(e.date)).forEach(e=>{const c=e.cat||'Other';m[c]=(m[c]||0)+Number(e.amount);});return m;}
+    const inc=periodIncome(), exp=periodExpense();
+    const hand=yearlyMode?(inc-exp):(autoHand());
+    const ps=prayerStats(); // month namaz still useful; for year recalculate below
+    const cats=periodCats();
+    const periodLabel=yearlyMode?('Year '+viewY):( (t('months')[viewM-1]||'')+' '+viewY );
+    const pageW=doc.internal.pageSize.getWidth();
+    let y=16;
+
+    function ensureSpace(need){
+      if(y+need>280){doc.addPage();y=18;}
+    }
+    function sectionTitle(title){
+      ensureSpace(14);
+      doc.setFillColor(94,26,38);
+      doc.rect(14,y-4,pageW-28,8,'F');
+      doc.setTextColor(255,255,255);
+      doc.setFontSize(11);
+      doc.text(title,16,y+2);
+      doc.setTextColor(0,0,0);
+      y+=10;
+    }
+    function line(txt, size=9){
+      ensureSpace(7);
+      doc.setFontSize(size);
+      doc.text(String(txt),14,y);
+      y+=5.5;
+    }
+
+    // ===== COVER / HEADER =====
+    doc.setFillColor(94,26,38);
+    doc.rect(0,0,pageW,32,'F');
+    doc.setTextColor(246,232,200);
+    doc.setFontSize(18);
+    doc.text('Omar Life Manager',14,16);
+    doc.setFontSize(11);
+    doc.text(yearlyMode?'Annual Full Report':'Monthly Full Report',14,24);
+    doc.setTextColor(0,0,0);
+    y=40;
+
+    doc.setFontSize(13);
+    doc.text(periodLabel,14,y);
+    y+=6;
+    doc.setFontSize(9);
+    doc.text('Generated: '+todayStr(),14,y);
+    y+=10;
+
+    // ===== 1. SUMMARY =====
+    sectionTitle('1. SUMMARY / সামারি');
+    line('Income (আয়): '+inc+' BDT');
+    line('Expense (খরচ): '+exp+' BDT');
+    line('Net (আয়-খরচ): '+(inc-exp)+' BDT');
+    line('Hand cash (হাতে): '+hand+' BDT  [আয় - খরচ - open lent + open borrowed]');
+    line('Open lent (দিয়েছি): '+openLent()+' BDT');
+    line('Open borrowed (নিয়েছি): '+openBorrowed()+' BDT');
+    line('Namaz this month: '+ps.done+'/'+ps.total+' ('+ps.pct+'%)');
+    y+=4;
+
+    // ===== 2. CATEGORY TOTALS =====
+    sectionTitle('2. CATEGORY MONTHLY TOTALS / ক্যাটাগরি মোট');
+    const catRows=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([c,a])=>[c, String(a)+' BDT']);
+    if(catRows.length){
+      doc.autoTable({startY:y, head:[['Category','Amount']], body:catRows, styles:{fontSize:9},
+        headStyles:{fillColor:[94,26,38]}, margin:{left:14,right:14}});
+      y=doc.lastAutoTable.finalY+8;
+    } else { line('No expenses this month'); y+=4; }
+
+    // ===== 3. INCOME DETAIL =====
+    sectionTitle('3. INCOME DETAIL / আয় বিস্তারিত');
+    const incRows=DB.incomes.filter(i=>filterByPeriod(i.date)).sort((a,b)=>a.date.localeCompare(b.date))
+      .map(i=>[i.date, i.source, String(i.amount)]);
+    if(incRows.length){
+      incRows.push(['', 'TOTAL আয়', String(inc)]);
+      doc.autoTable({startY:y, head:[['Date','Source','Amount (BDT)']], body:incRows, styles:{fontSize:8},
+        headStyles:{fillColor:[62,107,79]}, margin:{left:14,right:14},
+        didParseCell:function(data){if(data.row.index===incRows.length-1){data.cell.styles.fontStyle='bold';data.cell.styles.fillColor=[230,240,230];}}});
+      y=doc.lastAutoTable.finalY+8;
+    } else { line('No income entries'); y+=4; }
+
+    // ===== 4. EXPENSE DETAIL =====
+    sectionTitle('4. EXPENSE DETAIL / খরচ বিস্তারিত');
+    const expRows=DB.expenses.filter(e=>filterByPeriod(e.date)).sort((a,b)=>a.date.localeCompare(b.date))
+      .map(e=>[e.date, e.desc, e.cat, String(e.amount)]);
+    if(expRows.length){
+      expRows.push(['', 'TOTAL খরচ', '', String(exp)]);
+      doc.autoTable({startY:y, head:[['Date','Description','Category','Amount']], body:expRows, styles:{fontSize:8},
+        headStyles:{fillColor:[139,38,53]}, margin:{left:14,right:14},
+        didParseCell:function(data){if(data.row.index===expRows.length-1){data.cell.styles.fontStyle='bold';data.cell.styles.fillColor=[255,230,230];}}});
+      y=doc.lastAutoTable.finalY+8;
+      line('Net (আয় − খরচ): '+(inc-exp)+' BDT');
+      y+=3;
+    } else { line('No expense entries'); y+=4; }
+
+    // ===== 5. DEBTS / DUES =====
+    sectionTitle('5. DEBTS (ধার) — Open & Closed History');
+    const dueRows=DB.dues.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(d=>[
+      d.date,
+      d.name,
+      d.type==='lent'?'Lent (দিয়েছি)':'Borrowed (নিয়েছি)',
+      String(d.amount),
+      d.settled?('Closed '+(d.closedDate||'')):'OPEN'
+    ]);
+    if(dueRows.length){
+      doc.autoTable({startY:y, head:[['Date','Name','Type','Amount','Status']], body:dueRows, styles:{fontSize:8},
+        headStyles:{fillColor:[47,93,138]}, margin:{left:14,right:14}});
+      y=doc.lastAutoTable.finalY+8;
+    } else { line('No debt records'); y+=4; }
+
+    // ===== 6. HABITS & NAMAZ =====
+    sectionTitle('6. DAILY HABITS & NAMAZ / অভ্যাস ও নামাজ');
+    let cigT=0, studyT=0, sleepT=0, waterT=0, calInT=0, calOutT=0, daysCount=0;
+    const dayRows=[];
+    Object.keys(DB.days).filter(d=>filterByPeriod(d)).sort().forEach(date=>{
+      const dd=DB.days[date];
+      daysCount++;
+      cigT+=Number(dd.cig||0);
+      studyT+=Number(dd.studyMin||0);
+      sleepT+=Number(dd.sleepH||0);
+      waterT+=Number(dd.water||0);
+      calInT+=dayCalIn(dd);
+      calOutT+=Number(dd.calBurn||0);
+      const pr=dd.prayers||{};
+      const pCount=PRAYERS.filter(p=>pr[p.k]).length;
+      dayRows.push([
+        date,
+        String(pCount)+'/5',
+        String(dd.cig||0),
+        String(dd.studyMin||0)+'m',
+        String(dd.sleepH||0)+'h',
+        String(dd.water||0),
+        dd.masturbation?'Yes':'No',
+        String(dayCalIn(dd)),
+        String(dd.calBurn||0)
+      ]);
+    });
+    line('Days logged: '+daysCount);
+    line('Total cigarettes: '+cigT+' | Study: '+(Math.round(studyT/60*10)/10)+' hrs | Sleep avg related total: '+sleepT+'h');
+    line('Calories in: '+calInT+' | Burned: '+calOutT);
+    line('Namaz completion: '+ps.pct+'%');
+    y+=3;
+    if(dayRows.length){
+      doc.autoTable({startY:y,
+        head:[['Date','Namaz','Cig','Study','Sleep','Water','Mast','CalIn','Burn']],
+        body:dayRows, styles:{fontSize:7},
+        headStyles:{fillColor:[94,26,38]}, margin:{left:14,right:14}});
+      y=doc.lastAutoTable.finalY+8;
+    }
+
+    // ===== 7. GOALS =====
+    sectionTitle('7. GOALS / লক্ষ্য');
+    const goalRows=DB.goals.map(g=>[g.title, g.cat||'', String(g.progress||0)+'%', g.done?'Done':'In progress']);
+    if(goalRows.length){
+      doc.autoTable({startY:y, head:[['Goal','Category','Progress','Status']], body:goalRows, styles:{fontSize:9},
+        headStyles:{fillColor:[169,120,47]}, margin:{left:14,right:14}});
+      y=doc.lastAutoTable.finalY+8;
+    } else { line('No goals'); y+=4; }
+
+    // ===== 8. HEALTH FOODS (sample from days) =====
+    sectionTitle('8. HEALTH / খাবার লগ (যেদিন আছে)');
+    const foodLines=[];
+    Object.keys(DB.days).filter(d=>filterByPeriod(d)).sort().forEach(date=>{
+      const foods=DB.days[date].foods||[];
+      if(foods.length) foodLines.push([date, foods.map(f=>f.name+'('+f.cal+')').join(', '), String(dayCalIn(DB.days[date]))]);
+    });
+    if(foodLines.length){
+      doc.autoTable({startY:y, head:[['Date','Foods','Total Cal']], body:foodLines, styles:{fontSize:8},
+        headStyles:{fillColor:[62,107,79]}, margin:{left:14,right:14}});
+      y=doc.lastAutoTable.finalY+8;
+    } else { line('No food logs this month'); y+=4; }
+
+    // Footer on last page
+    ensureSpace(12);
+    doc.setFontSize(8);
+    doc.setTextColor(120);
+    doc.text('Omar Life Manager — private local report — '+todayStr(),14,y);
+
+    doc.save(yearlyMode?('Omar-Life-Year-'+viewY+'.pdf'):('Omar-Life-Full-'+k+'.pdf'));
+    toast(yearlyMode?'বার্ষিক PDF ✓':'মাসিক PDF ✓');
+  }catch(e){console.error(e);toast('PDF failed');}
+}
+function genExcel(){
+  const k=monthKey();let csv='\uFEFFDate,Type,Description,Category,Amount\n';
+  DB.incomes.filter(i=>i.date.startsWith(k)).forEach(i=>{csv+=i.date+',Income,"'+i.source+'",,'+i.amount+'\n';});
+  DB.expenses.filter(e=>e.date.startsWith(k)).forEach(e=>{csv+=e.date+',Expense,"'+e.desc+'",'+e.cat+','+e.amount+'\n';});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='Omar-Life-'+k+'.csv';a.click();toast('Excel ✓');
+}
+
+function openModal(title, body, footer){
+  // Support legacy single-arg: openModal(html)
+  if(footer===undefined && body===undefined){
+    const raw=title;
+    document.getElementById('modal').innerHTML='<div class="sheet-bg" id="bg"><div class="sheet"><div class="sheet-head"><h3></h3><button type="button" id="xBtn" style="background:none;border:none;font-size:20px;color:var(--muted);cursor:pointer;padding:4px">✕</button></div><div class="sheet-body">'+raw+'</div></div></div>';
+  } else {
+    document.getElementById('modal').innerHTML='<div class="sheet-bg" id="bg"><div class="sheet"><div class="sheet-head"><h3>'+(title||'')+'</h3><button type="button" id="xBtn" style="background:none;border:none;font-size:20px;color:var(--muted);cursor:pointer;padding:4px">✕</button></div><div class="sheet-body">'+(body||'')+'</div>'+(footer?'<div class="sheet-foot">'+footer+'</div>':'')+'</div></div>';
+  }
+  document.getElementById('bg').onclick=function(e){if(e.target.id==='bg')closeModal();};
+  document.getElementById('xBtn').onclick=closeModal;
+}
+function closeModal(){document.getElementById('modal').innerHTML='';}
+
+function openFab(){
+  if(tab==='today'){toast(L()==='bn'?'আজ ট্যাবে এডিট করুন':'Edit in Today');return;}
+  if(tab==='goals')return openGoalForm();
+  openModal('কী যোগ করবেন?',
+    '<div style="display:flex;flex-direction:column;gap:8px">'+
+    '<button type="button" class="btn" id="cExp">🧾 নতুন খরচ</button>'+
+    '<button type="button" class="btn gold" id="cInc">💰 নতুন আয়</button>'+
+    '<button type="button" class="btn ghost" id="cDue">🤝 ধার</button>'+
+    '<button type="button" class="btn ghost" id="cGoal">🎯 লক্ষ্য</button></div>');
+  document.getElementById('cExp').onclick=openExpForm;
+  document.getElementById('cInc').onclick=openIncForm;
+  document.getElementById('cDue').onclick=openDueForm;
+  document.getElementById('cGoal').onclick=openGoalForm;
+}
+function openExpForm(){
+  const opts=getCategories().map(c=>'<option value="'+c.k+'">'+(L()==='bn'?(c.bn||c.k):(c.en||c.k))+'</option>').join('');
+  openModal('নতুন খরচ',
+    '<label class="f">তারিখ</label><input type="date" id="fDate" value="'+todayStr()+'">'+
+    '<label class="f">বিবরণ</label><input type="text" id="fDesc" placeholder="যেমন: রিকশা, সিগারেট...">'+
+    '<label class="f">ক্যাটাগরি</label><select id="fCat">'+opts+'<option value="__custom__">+ নতুন ক্যাটাগরি...</option></select>'+
+    '<input type="text" id="fCatCustom" placeholder="নতুন ক্যাটাগরির নাম" style="display:none;margin-top:6px">'+
+    '<label class="f">পরিমাণ (৳)</label><input type="number" id="fAmt" inputmode="numeric" placeholder="0">',
+    '<button type="button" class="btn" id="fSave">সেভ করুন</button>');
+  document.getElementById('fCat').onchange=function(){document.getElementById('fCatCustom').style.display=this.value==='__custom__'?'block':'none';};
+  document.getElementById('fSave').onclick=function(){
+    const date=fDate.value, desc=fDesc.value.trim(), amount=+fAmt.value;
+    let cat=fCat.value;
+    if(cat==='__custom__'){cat=ensureCat(fCatCustom.value.trim());if(!fCatCustom.value.trim())return toast(t('fill'));}
+    if(!date||!desc||!amount)return toast(t('fill'));
+    DB.expenses.push({id:uid(),date,desc,cat,amount});save();closeModal();
+    viewY=+date.slice(0,4);viewM=+date.slice(5,7);tab='money';moneySub='expense';toast(t('saved'));render();
+  };
+}
+function openIncForm(){
+  openModal('নতুন আয়',
+    '<label class="f">তারিখ</label><input type="date" id="fDate" value="'+todayStr()+'">'+
+    '<label class="f">উৎস</label><input type="text" id="fSrc" placeholder="বেতন, বোনাস...">'+
+    '<label class="f">পরিমাণ (৳)</label><input type="number" id="fAmt" inputmode="numeric" placeholder="0">',
+    '<button type="button" class="btn" id="fSave">সেভ করুন</button>');
+  document.getElementById('fSave').onclick=function(){
+    const date=fDate.value, source=fSrc.value.trim(), amount=+fAmt.value;
+    if(!date||!source||!amount)return toast(t('fill'));
+    DB.incomes.push({id:uid(),date,source,amount});save();closeModal();
+    viewY=+date.slice(0,4);viewM=+date.slice(5,7);tab='money';moneySub='income';toast(t('saved'));render();
+  };
+}
+function openDueForm(){
+  let type='lent';
+  openModal('ধার-দেনা',
+    '<div class="seg" id="typeSeg"><button type="button" class="on" data-t="lent">দিয়েছি</button><button type="button" data-t="borrowed">নিয়েছি</button></div>'+
+    '<label class="f">তারিখ</label><input type="date" id="fDate" value="'+todayStr()+'">'+
+    '<label class="f">নাম</label><input type="text" id="fName" placeholder="কার কাছে / কার থেকে">'+
+    '<label class="f">পরিমাণ (৳)</label><input type="number" id="fAmt" inputmode="numeric" placeholder="0">',
+    '<button type="button" class="btn gold" id="fSave">সেভ করুন</button>');
+  document.querySelectorAll('#typeSeg button').forEach(function(b){b.onclick=function(){type=b.dataset.t;document.querySelectorAll('#typeSeg button').forEach(function(x){x.classList.remove('on');});b.classList.add('on');};});
+  document.getElementById('fSave').onclick=function(){
+    const date=fDate.value, name=fName.value.trim(), amount=+fAmt.value;
+    if(!date||!name||!amount)return toast(t('fill'));
+    DB.dues.push({id:uid(),date,name,amount,type,settled:false});save();closeModal();moneySub='dues';tab='money';toast(t('saved'));render();
+  };
+}
+function openGoalForm(){
+  openModal('নতুন লক্ষ্য',
+    '<label class="f">লক্ষ্য</label><input type="text" id="fTitle" placeholder="যেমন: ৫ ওয়াক্ত নামাজ">'+
+    '<label class="f">ক্যাটাগরি</label><select id="fGCat"><option>Health</option><option>Education</option><option>Finance</option><option>Deen</option><option>Career</option><option>Self Control</option></select>',
+    '<button type="button" class="btn" id="fSave">সেভ করুন</button>');
+  document.getElementById('fSave').onclick=function(){
+    const title=fTitle.value.trim();if(!title)return toast(t('fill'));
+    DB.goals.push({id:uid(),title,cat:fGCat.value,progress:0,done:false});save();closeModal();tab='goals';toast(t('saved'));render();
+  };
+}
+function openSettings(){
+  const alarms=DB.settings.alarms||[];
+  const alarmHtml=alarms.map(function(a,i){return '<div class="alarm-row"><div style="flex:1"><div>'+a.label+'</div><input type="time" data-atime="'+i+'" value="'+a.time+'"></div><button type="button" class="toggle '+(a.on?'on':'')+'" data-aon="'+i+'"></button></div>';}).join('');
+  const catList=getCategories().map(function(c,i){return '<div class="item"><input type="text" data-cati="'+i+'" value="'+(L()==='bn'?(c.bn||c.k):(c.en||c.k))+'" style="flex:1"><button type="button" class="del" data-catdel="'+i+'">✕</button></div>';}).join('');
+  openModal('সেটিংস',
+    '<label class="f">ভাষা</label><div class="seg" id="langSeg"><button type="button" data-l="bn" class="'+(L()==='bn'?'on':'')+'">বাংলা</button><button type="button" data-l="en" class="'+(L()==='en'?'on':'')+'">English</button></div>'+
+    '<label class="f" style="margin-top:12px">অ্যালার্ম</label><p class="muted">নোটিফিকেশন অনুমতি দিন</p>'+alarmHtml+
+    '<button type="button" class="btn green" id="sSaveAlarms" style="margin-top:8px">অ্যালার্ম সেভ</button>'+
+    '<label class="f" style="margin-top:14px">ক্যাটাগরি এডিট</label><div id="catEditList">'+catList+'</div>'+
+    '<div class="g2" style="margin-top:6px"><input type="text" id="newCatName" placeholder="নতুন ক্যাটাগরি"><button type="button" class="btn sm green" id="addCatBtn">+</button></div>'+
+    '<label class="f" style="margin-top:14px">ব্যাকআপ</label>'+
+    '<button type="button" class="btn gold" id="sExp">⬇ JSON Export</button>'+
+    '<div style="margin-top:6px"><input type="file" id="sImp" accept=".json"></div>'+
+    '<button type="button" class="btn ghost" id="sReset" style="margin-top:12px;color:var(--red)">সব ডাটা রিসেট</button>'+
+    '<p class="muted" style="margin-top:12px">ডাটা স্ট্যাটাস: '+(Object.keys(DB.days||{}).length)+' দিন লগ · '+(DB.expenses||[]).length+' খরচ · '+(DB.incomes||[]).length+' আয়</p>'+'<p class="muted">v15 · Stable storage · Full reports · Auto-backup</p>');
+  document.querySelectorAll('#langSeg button').forEach(function(b){b.onclick=function(){DB.settings.lang=b.dataset.l;save();closeModal();render();};});
+  document.querySelectorAll('[data-aon]').forEach(function(btn){btn.onclick=function(){var i=+btn.dataset.aon;DB.settings.alarms[i].on=!DB.settings.alarms[i].on;btn.classList.toggle('on');};});
+  document.getElementById('sSaveAlarms').onclick=function(){document.querySelectorAll('[data-atime]').forEach(function(inp){DB.settings.alarms[+inp.dataset.atime].time=inp.value;});save();setupAlarms();requestNotif();toast(t('saved'));closeModal();};
+  document.querySelectorAll('[data-cati]').forEach(function(inp){inp.onchange=function(){var i=+inp.dataset.cati;var v=inp.value.trim();if(!v)return;var oldK=DB.categories[i].k;DB.categories[i].bn=v;DB.categories[i].en=v;DB.categories[i].k=v;DB.expenses.forEach(function(e){if(e.cat===oldK)e.cat=v;});save();};});
+  document.querySelectorAll('[data-catdel]').forEach(function(btn){btn.onclick=function(){if(!confirm('Delete?'))return;DB.categories.splice(+btn.dataset.catdel,1);save();openSettings();};});
+  document.getElementById('addCatBtn').onclick=function(){var n=(document.getElementById('newCatName').value||'').trim();if(!n)return toast(t('fill'));ensureCat(n);save();openSettings();};
+  document.getElementById('sExp').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(DB,null,2)],{type:'application/json'}));a.download='omar-life-'+todayStr()+'.json';a.click();toast('Export ✓');};
+  document.getElementById('sImp').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(ev){try{DB=JSON.parse(ev.target.result);save();closeModal();render();toast('Import ✓');}catch(err){toast('Bad file');}};r.readAsText(f);};
+  document.getElementById('sReset').onclick=function(){if(!confirm('Reset ALL?'))return;localStorage.removeItem(KEY);location.reload();};
+}
+
+document.getElementById('fab').onclick=openFab;document.getElementById('gearBtn').onclick=openSettings;
+document.getElementById('langBtn').onclick=()=>{DB.settings.lang=L()==='bn'?'en':'bn';save();render();};
+document.getElementById('prevM').onclick=()=>{viewM--;if(viewM<1){viewM=12;viewY--;}render();};
+document.getElementById('nextM').onclick=()=>{viewM++;if(viewM>12){viewM=1;viewY++;}render();};
+document.getElementById('monthLbl').onclick=()=>{openModal(`<h3>Month</h3><label class="f">Year</label><input type="number" id="jY" value="${viewY}">
+<label class="f">Month</label><select id="jM">${t('months').map((m,i)=>`<option value="${i+1}" ${i+1===viewM?'selected':''}>${m}</option>`).join('')}</select>
+<button class="btn" id="jGo" style="margin-top:8px">Go</button>`);document.getElementById('jGo').onclick=()=>{viewY=+jY.value;viewM=+jM.value;closeModal();render();};};
+window.switchTab=function(t){try{console.log('switchTab',t);tab=t;window.__tab=t;render();console.log('after render',tab,document.getElementById('view').innerHTML.slice(0,80));}catch(e){console.error(e);alert('Tab error: '+e.message+'\n'+e.stack);}};
+window.getAppTab=function(){return tab;};
+
+/* ===== v12 additions ===== */
+const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+const bd=n=>String(n).replace(/\d/g,x=>'০১২৩৪৫৬৭৮৯'[x]);
+const logged=dd=>!!dd&&!!(dd.saved||PRAYERS.some(p=>dd.prayers&&dd.prayers[p.k])||Object.values(dd.checks||{}).some(Boolean)||+dd.cig>0);
+const MC=[{k:'fajr',l:'ফজর',i:'🕌'},{k:'honey',l:'মধু-রসুন',i:'🍯'},{k:'water2L',l:'২ লিটার পানি',i:'💧'},{k:'exercise',l:'ব্যায়াম',i:'🏃'}];
+const mcOn=(d,k)=>k==='fajr'?d.prayers.fajr:d.checks[k];
+function streakOf(ok){const keys=Object.keys(DB.days).sort();if(!keys.length)return{cur:0,best:0};const arr=[],e=todayStr();let d=keys[0];for(let i=0;i<1500&&d<=e;i++){const dd=DB.days[d];arr.push(!!(dd&&ok(dd)));d=addDays(d,1);}
+let cur=0,j=arr.length-1,best=0,run=0,lm=-99;if(j>=0&&!arr[j])j--;while(j>=0){if(arr[j])cur++;else if(j>0&&arr[j-1]&&(lm<0||lm-j>=7))lm=j;else break;j--;}arr.forEach(v=>{run=v?run+1:0;if(run>best)best=run;});return{cur,best,grace:lm>=0};}
+function exportJSON(){const str=JSON.stringify(DB,null,2),f='omar-life-backup-'+todayStr()+'.json';DB.settings.lastExport=todayStr();save();
+try{const file=new File([str],f,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:f}).catch(function(){});return;}}catch(e){}
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([str],{type:'application/json'}));a.download=f;a.click();}
+function weekCard(){const t0=todayStr();let pd=0,cg=0,gy=0,pcg=0;const sl=[];
+for(let i=0;i<14;i++){const dd=DB.days[addDays(t0,-i)];if(!dd)continue;const c=+dd.cig||0;
+if(i<7){pd+=PRAYERS.filter(p=>dd.prayers&&dd.prayers[p.k]).length;cg+=c;gy+=(+dd.gymMin||Math.round(+((dd.timeBlocks||{}).gym||0)*60));if(+dd.sleepH>0)sl.push(+dd.sleepH);}else pcg+=c;}
+const from=addDays(t0,-6),cats={};DB.expenses.filter(e=>e.date>=from&&e.date<=t0&&e.cat!=='Transfer').forEach(e=>{cats[e.cat]=(cats[e.cat]||0)+Number(e.amount);});
+const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,3),df=cg-pcg;
+return '<div class="card"><h2>📋 সাপ্তাহিক রিভিউ · শেষ ৭ দিন</h2><div class="g3">'+
+'<div class="stat b"><div class="n">'+bd(Math.round(pd/35*100))+'%</div><div class="l">নামাজ</div></div>'+
+'<div class="stat r"><div class="n">'+bd(cg)+'</div><div class="l">সিগারেট</div></div>'+
+'<div class="stat g"><div class="n">'+bd(Math.round(gy/6)/10)+'ঘ</div><div class="l">জিম</div></div>'+
+'<div class="stat y"><div class="n">'+(sl.length?bd((sl.reduce((a,b)=>a+b,0)/sl.length).toFixed(1)):'—')+'</div><div class="l">ঘুম গড়</div></div>'+
+'<div class="stat"><div class="n">'+fmt(autoHand())+'</div><div class="l">হাতে</div></div></div>'+
+'<p class="muted" style="margin:10px 0 4px">'+(df<0?'গত সপ্তাহের চেয়ে '+bd(-df)+'টা কম সিগারেট 👏':df>0?'গত সপ্তাহের চেয়ে '+bd(df)+'টা বেশি সিগারেট':'সিগারেট গত সপ্তাহের সমান')+'</p>'+
+top.map(x=>'<div class="item"><div class="t">'+catLabel(x[0])+'</div><div class="a">'+fmt(x[1])+'</div></div>').join('')+'</div>';}
+function streakCard(){const S=[['🕌','নামাজ ৫/৫',dd=>PRAYERS.every(p=>dd.prayers&&dd.prayers[p.k])],['🚭','নো-স্মোক',dd=>logged(dd)&&!(+dd.cig)],['🏋️','জিম',dd=>+dd.gymMin>0||+((dd.timeBlocks||{}).gym)>0],['☀️','সকালের চেক',dd=>MC.every(m=>m.k==='fajr'?(dd.prayers&&dd.prayers.fajr):(dd.checks&&dd.checks[m.k]))]];
+return '<div class="card"><h2>🔥 স্ট্রিক বোর্ড</h2><div class="g2">'+S.map(s=>{const r=streakOf(s[2]);return '<div class="stat '+(r.cur?'g':'')+'"><div class="n">'+s[0]+' '+bd(r.cur)+'</div><div class="l">'+s[1]+' · সেরা '+bd(r.best)+(r.grace?' · ১টা মাফ নেওয়া':'')+'</div>'+(r.cur?'':'<div class="l">আজ ফিরে আসার দিন</div>')+'</div>';}).join('')+'</div></div>';}
+function budgetCard(){const B=DB.settings.budgets||{},cats=catTotals(),ks=Object.keys(B).filter(k=>+B[k]>0);
+return '<div class="card"><h2>🎚️ মাসিক বাজেট লিমিট</h2>'+(ks.length?ks.map(k=>{const sp=cats[k]||0,p=sp/B[k]*100,c=p>100?'var(--red)':p>=80?'var(--gold)':'var(--green)';return '<div class="item" style="display:block"><div style="display:flex;justify-content:space-between"><span class="t">'+catLabel(k)+'</span><span class="a" style="color:'+c+'">'+fmt(sp)+' / '+fmt(B[k])+'</span></div><div class="prog"><i style="width:'+Math.min(100,p)+'%;background:'+c+'"></i></div></div>';}).join(''):'<div class="empty">লিমিট সেট করলে ৮০% এ হলুদ, ছাড়ালে লাল হবে</div>')+'<button type="button" class="btn sm ghost" data-act="budget">লিমিট সেট করুন</button></div>';}
+function openBudget(){const B=DB.settings.budgets||{};openModal('বাজেট লিমিট (৳)',getCategories().filter(c=>c.k!=='Transfer').map(c=>'<label class="f">'+catLabel(c.k)+'</label><input type="number" inputmode="numeric" data-b="'+c.k+'" value="'+(B[c.k]||'')+'" placeholder="লিমিট নেই">').join(''),'<button type="button" class="btn" data-act="bsave">সেভ</button>');}
+function homeExtras(){const d=dayObj(todayStr()),n=mcList().filter(m=>mcOn(d,m.k)).length,le=DB.settings.lastExport;
+const old=!le||(new Date(todayStr())-new Date(le))/864e5>=14;let h='';
+if(old)h+='<div class="card" style="border:1px solid var(--gold)"><h2>💾 ব্যাকআপ</h2><p class="muted" style="margin:0 0 8px">ডাটা শুধু এই ফোনে আছে। একটা ব্যাকআপ কপি রাখুন।</p><button type="button" class="btn sm gold" data-act="export">ব্যাকআপ নিন</button></div>';
+const mh=n===4?'<div class="card"><h2>☀️ সকালের চেক সম্পন্ন ✓</h2></div>':'<div class="card"><h2>☀️ সকালের ৬০ সেকেন্ড · '+bd(n)+'/৪</h2><div class="namaz-row">'+mcList().map(m=>'<button type="button" class="namaz-btn '+(mcOn(d,m.k)?'on':'')+'" data-act="mc" data-k="'+m.k+'"><span class="wn">'+m.i+'</span>'+m.l+'</button>').join('')+'</div></div>';
+d.tdone=d.tdone||{};const tk=d.tasks.slice(0,3);
+const fh='<div class="card" style="border:2px solid var(--gold)"><h2>🎯 আজকের ৩টা</h2>'+(tk.length?tk.map((x,i)=>'<label class="check"><input type="checkbox" data-act="tdone" data-i="'+i+'" '+(d.tdone[i]?'checked':'')+'><span style="'+(d.tdone[i]?'text-decoration:line-through;opacity:.55':'')+'">'+x+'</span></label>').join(''):'<div class="empty">কাল রাতে কাজ ঠিক করা হয়নি। আজ ট্যাবে যোগ করুন</div>')+'</div>';
+h+=new Date().getHours()<12?mh+fh:fh+mh;if(new Date().getDay()===0)h+=weekCard();return h;}
+const _vh=viewHome,_vs=viewStats,_vm=viewMoney;
+viewHome=()=>homeExtras()+_vh().replace(/<div class="g2">[\s\S]*?<\/div><\/div><\/div>\s*(?=<div class="card" style="margin-top:10px">)/,'');
+viewStats=()=>weekCard()+streakCard()+_vs();
+viewMoney=()=>_vm()+(moneySub==='summary'?budgetCard():'');
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,d=dayObj(todayStr());
+if(a==='mc'){const k=el.dataset.k;if(k==='fajr')d.prayers.fajr=!d.prayers.fajr;else d.checks[k]=!d.checks[k];save();render();}
+else if(a==='export'){exportJSON();render();}
+else if(a==='budget')openBudget();
+else if(a==='bsave'){const B={};document.querySelectorAll('[data-b]').forEach(i=>{if(+i.value>0)B[i.dataset.b]=+i.value;});DB.settings.budgets=B;save();closeModal();render();toast(t('saved'));}});
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset&&el.dataset.act==='tdone'){const d=dayObj(todayStr());d.tdone=d.tdone||{};d.tdone[el.dataset.i]=el.checked;save();render();}});
+
+/* ===== v13: edit expense / income ===== */
+const _vm2=viewMoney;
+viewMoney=()=>_vm2().replace(/<button[^>]*data-del(exp|inc)="([^"]+)"/g,(m,k,id)=>'<button type="button" class="del" data-act="edit'+k+'" data-id="'+id+'">✏️</button>'+m);
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act^="edit"]');if(!el)return;const isE=el.dataset.act==='editexp',r=(isE?DB.expenses:DB.incomes).find(x=>x.id==el.dataset.id);if(!r)return;
+const opts=isE?getCategories().map(c=>'<option value="'+c.k+'"'+(c.k===r.cat?' selected':'')+'>'+catLabel(c.k)+'</option>').join(''):'';
+openModal(isE?'খরচ এডিট':'আয় এডিট','<label class="f">তারিখ</label><input type="date" id="eDate" value="'+r.date+'"><label class="f">বিবরণ</label><input type="text" id="eDesc" value="'+String(isE?r.desc:r.source).replace(/"/g,'&quot;')+'">'+(isE?'<label class="f">ক্যাটাগরি</label><select id="eCat">'+opts+'</select>':'')+'<label class="f">পরিমাণ (৳)</label><input type="number" id="eAmt" inputmode="numeric" value="'+r.amount+'">','<button type="button" class="btn" id="eSave">সেভ করুন</button>');
+document.getElementById('eSave').onclick=()=>{const date=eDate.value,desc=eDesc.value.trim(),amt=+eAmt.value;if(!date||!desc||!amt)return toast(t('fill'));r.date=date;r.amount=amt;if(isE){r.desc=desc;r.cat=eCat.value;}else r.source=desc;save();closeModal();viewY=+date.slice(0,4);viewM=+date.slice(5,7);render();toast(t('saved'));};});
+
+/* ===== v14 ===== */
+if(window.Chart)Chart.defaults.animation=false;
+function reorderToday(){try{const v=document.getElementById('view'),K=['নামাজ','আজকের লগ','চেকলিস্ট','ক্যালরি','জিম','টাইম','আগামীকাল','শেষ ৭','লগের তারিখ'],past=selectedDate&&selectedDate!==todayStr();
+const rank=c=>{const h=((c.querySelector('h2')||{}).textContent)||'';if(past&&h.includes('লগের তারিখ'))return -1;const i=K.findIndex(x=>h.includes(x));return i<0?50:i;};
+[...v.children].sort((a,b)=>rank(a)-rank(b)).forEach(c=>v.appendChild(c));}catch(e){}}
+const _rn=render;render=function(){_rn();if(tab==='today')reorderToday();};
+
+/* ===== v15: quick expense ===== */
+const dig=x=>x.replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c));
+const esc=x=>String(x).replace(/</g,'&lt;');
+const KW=[['Travel',/রিকশা|রিক্সা|বাস|ভাড়া|সিএনজি|ট্রেন|লেগুনা|\b(?:rickshaw|bus|fare|uber|pathao)\b/i],['Smoking',/সিগারেট|বিড়ি|\b(?:smoking|cig)\b/i],['Food',/নাস্তা|নাশতা|খাবার|ভাত|চা$|লাঞ্চ|ডিনার|বিরিয়ানি|আইসক্রিম|\b(?:food|nasta|lunch|dinner|breakfast|tea)\b/i],['Medicine',/ওষুধ|ঔষধ|ডাক্তার|\b(?:medicine|doctor)\b/i],['Bike/Transport',/বাইক|পেট্রোল|\b(?:bike|petrol)\b/i],['Utility',/বিল|গ্যাস|বিদ্যুৎ|ইন্টারনেট|\b(?:bill|gas|wifi|internet)\b/i],['Home',/বাজার|মুদি|\b(?:bazar|home)\b/i],['Transfer',/বিকাশ|নগদ|\b(?:bkash|nagad|transfer)\b/i]];
+function guessCat(desc){const d=desc.trim().toLowerCase(),L=DB.expenses.slice().reverse(),w=d.split(/\s+/)[0];
+let c=(L.find(e=>(e.desc||'').toLowerCase()===d)||L.find(e=>(e.desc||'').toLowerCase().split(/\s+/)[0]===w)||{}).cat;
+if(!c){const k=KW.find(x=>x[1].test(desc));c=k?k[0]:'Other';}
+return getCategories().some(x=>x.k===c)?c:ensureCat('Other');}
+function parseQuick(txt){const s=dig(txt.trim()),m=s.match(/\d+(?:\.\d+)?/);if(!m)return null;
+const desc=(s.replace(m[0],'').replace(/৳|টাকা|\btk\b|\btaka\b/ig,'').replace(/\s+/g,' ').trim())||'খরচ';return{desc,amt:+m[0],cat:guessCat(desc)};}
+function addQuick(desc,amt,cat){DB.expenses.push({id:uid(),date:todayStr(),desc,cat,amount:amt});save();const n=new Date();viewY=n.getFullYear();viewM=n.getMonth()+1;render();toast('✓ '+desc+' '+fmt(amt)+' → '+catLabel(cat));}
+function freqChips(){const m={};DB.expenses.forEach(e=>{const k=(e.desc||'').trim();if(!k)return;const o=m[k]||(m[k]={n:0,desc:k});o.n++;o.amt=e.amount;o.cat=e.cat;o.date=e.date;});return Object.values(m).sort((a,b)=>b.n-a.n||b.date.localeCompare(a.date)).slice(0,6);}
+function quickCard(){const f=freqChips(),n=new Date();let line='';
+if(viewY===n.getFullYear()&&viewM===n.getMonth()+1){const left=new Date(viewY,viewM,0).getDate()-n.getDate()+1,h=autoHand();line='<p class="muted" style="margin:8px 0 0">'+(h>0?'আজ গড়ে '+fmt(Math.floor(h/left))+' খরচ করা যাবে ('+bd(left)+' দিন বাকি)':'এই মাসে হাতে টাকা নেই')+'</p>';}
+return '<div class="card"><h2>⚡ দ্রুত খরচ</h2><div style="display:flex;gap:8px"><input id="qIn" type="text" placeholder="যেমন: রিকশা ৪০" style="font-size:16px"><button type="button" class="btn sm" data-act="qadd" style="width:auto;white-space:nowrap">যোগ</button></div>'+
+(f.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+f.map((x,i)=>'<button type="button" class="fchip" data-act="qchip" data-i="'+i+'">'+esc(x.desc)+' · '+fmt(x.amt)+'</button>').join('')+'</div>':'')+line+'</div>';}
+function doQuick(){const el=document.getElementById('qIn'),p=parseQuick(el?el.value:'');if(!p||!(p.amt>0))return toast('টাকা সহ লিখুন, যেমন: রিকশা ৪০');addQuick(p.desc,p.amt,p.cat);}
+const _vh3=viewHome,_vm3=viewMoney;viewHome=()=>quickCard()+_vh3();viewMoney=()=>quickCard()+_vm3();
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;if(el.dataset.act==='qadd')doQuick();else if(el.dataset.act==='qchip'){const c=freqChips()[+el.dataset.i];if(c)addQuick(c.desc,Number(c.amt),c.cat);}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='qIn'){e.preventDefault();doQuick();}});
+
+/* ===== v16 ===== */
+function monthScore(y,m){const k=y+'-'+pad(m),ds=Object.keys(DB.days).filter(d=>d.startsWith(k)&&logged(DB.days[d])),n=ds.length;if(!n)return null;let pr=0,ns=0,gy=0;const sl=[];
+ds.forEach(d=>{const x=DB.days[d];pr+=PRAYERS.filter(p=>x.prayers&&x.prayers[p.k]).length;if(!(+x.cig))ns++;if(+x.gymMin>0||+((x.timeBlocks||{}).gym)>0)gy++;if(+x.sleepH>0)sl.push(+x.sleepH);});
+const C=[['নামাজ',pr/(n*5)],['নো-স্মোক',ns/n],['জিম',Math.min(1,gy/12)]];if(sl.length)C.push(['ঘুম',Math.min(1,sl.reduce((a,b)=>a+b,0)/sl.length/7)]);
+const B=DB.settings.budgets||{},bk=Object.keys(B).filter(x=>+B[x]>0);
+if(bk.length){const ct={};DB.expenses.filter(e=>e.date.startsWith(k)).forEach(e=>{ct[e.cat]=(ct[e.cat]||0)+Number(e.amount);});C.push(['খরচ নিয়ন্ত্রণ',bk.filter(x=>(ct[x]||0)<=B[x]).length/bk.length]);}
+return{score:Math.round(C.reduce((a,c)=>a+c[1],0)/C.length*100),C};}
+function scoreCard(){const a=monthScore(viewY,viewM),pm=viewM===1?[viewY-1,12]:[viewY,viewM-1],b=monthScore(pm[0],pm[1]);
+if(!a)return '<div class="card"><h2>🏆 মাসিক স্কোর</h2><div class="empty">এই মাসে এখনো লগ নেই</div></div>';
+return '<div class="card"><h2>🏆 মাসিক স্কোর</h2><div class="stat g"><div class="n">'+bd(a.score)+'/১০০</div><div class="l">'+(b?'গত মাসের চেয়ে '+(a.score>=b.score?'+':'−')+bd(Math.abs(a.score-b.score)):'গত মাসের ডাটা নেই')+'</div></div>'+a.C.map(c=>'<div style="margin-top:8px;font-size:12.5px;display:flex;justify-content:space-between"><span>'+c[0]+'</span><span>'+bd(Math.round(c[1]*100))+'%</span></div><div class="prog"><i style="width:'+Math.round(c[1]*100)+'%"></i></div>').join('')+'</div>';}
+function measCard(){const M=(DB.measures||[]).slice().sort((x,y)=>x.date.localeCompare(y.date)),l=M[M.length-1],p=M[M.length-2];
+const df=(k,u)=>l&&p&&l[k]!=null&&p[k]!=null?' ('+(l[k]-p[k]>0?'+':'')+bd((l[k]-p[k]).toFixed(1))+u+')':'';
+const W=M.filter(x=>x.w).slice(-8);let sp='';if(W.length>1){const mn=Math.min(...W.map(x=>x.w)),mx=Math.max(...W.map(x=>x.w)),r=(mx-mn)||1;sp='<svg viewBox="0 0 200 50" style="width:100%;height:50px;margin-top:8px"><polyline fill="none" stroke="var(--teal-mid)" stroke-width="2.5" points="'+W.map((x,i)=>(i*200/(W.length-1)).toFixed(1)+','+(45-(x.w-mn)/r*40).toFixed(1)).join(' ')+'"/></svg>';}
+return '<div class="card"><h2>⚖️ ওজন ও কোমর (সপ্তাহে ১বার)</h2>'+(l?'<p class="muted" style="margin:0">শেষ '+l.date+': ওজন '+(l.w?bd(l.w)+' কেজি'+df('w',' কেজি'):'—')+' · কোমর '+(l.c?bd(l.c)+df('c',''):'—')+'</p>':'')+sp+'<div class="g2" style="margin-top:8px"><input id="mW" type="number" step="0.1" inputmode="decimal" placeholder="ওজন (কেজি)"><input id="mC" type="number" step="0.1" inputmode="decimal" placeholder="কোমর"></div><button type="button" class="btn sm green" data-act="msave" style="margin-top:8px">সেভ</button></div>';}
+function insightCard(){const k=monthKey(),n=new Date(),cur=viewY===n.getFullYear()&&viewM===n.getMonth()+1,days=cur?n.getDate():new Date(viewY,viewM,0).getDate();
+const sm=DB.expenses.filter(e=>e.date.startsWith(k)&&e.cat==='Smoking').reduce((q,e)=>q+Number(e.amount),0),ex={};
+DB.expenses.filter(e=>e.date.startsWith(k)&&e.cat!=='Transfer').forEach(e=>{ex[e.date]=(ex[e.date]||0)+Number(e.amount);});
+const R=Object.keys(DB.days).filter(d=>d.startsWith(k)&&logged(DB.days[d])).map(d=>[+DB.days[d].cig||0,ex[d]||0]);let t='ডাটা জমছে। কয়েক দিন লগ করলে সম্পর্ক দেখা যাবে';
+if(R.length>=6){const md=R.map(x=>x[0]).sort((a,b)=>a-b)[Math.floor(R.length/2)],H=R.filter(x=>x[0]>md),Lo=R.filter(x=>x[0]<=md),av=q=>q.length?q.reduce((z,x)=>z+x[1],0)/q.length:0;if(H.length)t='সিগারেট বেশি দিনে গড় খরচ '+fmt(Math.round(av(H)))+', কম দিনে '+fmt(Math.round(av(Lo)));}
+return '<div class="card"><h2>🔍 খরচ ও অভ্যাস</h2><p style="margin:0 0 6px">এই মাসে সিগারেটে <b>'+fmt(sm)+'</b> · দিনপ্রতি <b>'+fmt(Math.round(sm/Math.max(1,days)))+'</b></p><p class="muted" style="margin:0">'+t+'</p></div>';}
+function duesCard(){const t=todayStr(),L=DB.dues.filter(d=>!d.settled).map(d=>({d,age:Math.floor((new Date(t)-new Date(d.date))/864e5)})).filter(x=>x.age>=7).sort((a,b)=>b.age-a.age);
+if(!L.length)return '';return '<div class="card" style="border:1px solid var(--gold)"><h2>🤝 ধারের রিমাইন্ডার</h2>'+L.map(x=>'<div class="item"><div><div class="t">'+esc(x.d.name)+'</div><div class="s">'+(x.d.type==='lent'?'ফেরত চাওয়ার সময়':'ফেরত দেওয়ার সময়')+' · '+bd(x.age)+' দিন'+(x.age>=15?' ⚠️':'')+'</div></div><div class="a" style="color:'+(x.age>=15?'var(--red)':'var(--gold)')+'">'+fmt(x.d.amount)+'</div></div>').join('')+'</div>';}
+function nightCard(){const d=dayObj(todayStr());if(d.nightDone)return '<div class="card"><h2>🌙 রাতের রিভিউ সম্পন্ন ✓</h2></div>';if(new Date().getHours()<20)return '';
+return '<div class="card"><h2>🌙 রাতের রিভিউ</h2><label class="f">আজকের ১টা কৃতজ্ঞতা</label><input id="nG" type="text" style="font-size:16px"><label class="f">কালকের ১টা কাজ</label><input id="nT" type="text" style="font-size:16px"><button type="button" class="btn sm" data-act="nsave" style="margin-top:8px">সেভ</button></div>';}
+function privCard(){return '<div class="card"><h2>🔒 প্রাইভেসি</h2><button type="button" class="btn sm ghost" data-act="priv">'+(DB.settings.hidePriv?'হোমে লুকানো আছে · দেখান':'হোম থেকে সংবেদনশীল ঘর লুকান')+'</button></div>';}
+viewHome=()=>{const h=quickCard()+cravingCard()+nightCard()+duesCard()+_vh3()+modeCard();return DB.settings.hidePriv?h.replace(/<div class="status-cell"><div class="val">[^<]*<\/div><div class="lab">🔥 হ[^<]*<\/div><\/div>/,''):h;};
+viewStats=()=>scoreCard()+weekCard()+streakCard()+insightCard()+measCard()+_vs()+privCard();
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,v=id=>{const x=document.getElementById(id);return x&&x.value?String(x.value).trim():'';};
+if(a==='msave'){const w=parseFloat(v('mW')),c=parseFloat(v('mC'));if(!w&&!c)return toast('ওজন বা কোমর লিখুন');DB.measures=(DB.measures||[]).filter(x=>x.date!==todayStr());DB.measures.push({date:todayStr(),w:w||null,c:c||null});save();render();toast(t('saved'));}
+else if(a==='nsave'){const g=v('nG'),k=v('nT');if(!g&&!k)return toast(t('fill'));const d=dayObj(todayStr());if(g){d.note=(d.note?d.note+'\n':'')+'🙏 '+g;d.checks.gratitude=true;}if(k)dayObj(addDays(todayStr(),1)).tasks.push(k);d.nightDone=true;d.saved=true;save();render();toast(t('saved'));}
+else if(a==='priv'){DB.settings.hidePriv=!DB.settings.hidePriv;save();render();}});
+
+/* ===== v17: craving + modes ===== */
+const MODES={normal:'সাধারণ',ramadan:'রমজান',exam:'পরীক্ষা',saving:'সেভিংস'};
+const mcList=()=>({ramadan:[MC[0],{k:'sehri',l:'সেহরি',i:'🌙'},{k:'quran',l:'কুরআন',i:'📖'},MC[2]],exam:[MC[0],{k:'study',l:'পড়া ১ ঘণ্টা',i:'📚'},MC[1],MC[3]]}[DB.settings.mode]||MC);
+function cravingCard(){const d=dayObj(todayStr()),tc=Object.values(DB.days).reduce((a,x)=>a+(+x.cig||0),0),ts=DB.expenses.filter(e=>e.cat==='Smoking').reduce((a,e)=>a+Number(e.amount),0),u=tc>0?Math.round(ts/tc):7,all=Object.values(DB.days).reduce((a,x)=>a+(+x.beat||0),0);
+return '<div class="card"><h2>🚬 লোভ সামলানো</h2><div style="display:flex;gap:8px"><button type="button" class="btn sm" data-act="crave">লোভ লাগছে</button><button type="button" class="btn sm ghost" data-act="smoked">খেয়েছি (+১)</button></div><p class="muted" style="margin:8px 0 0">আজ '+bd(+d.cig||0)+'টা · লোভ জিতেছেন '+bd(all)+' বার (≈ '+fmt(all*u)+' বাঁচল)</p></div>';}
+function openCrave(){openModal('১০ মিনিট অপেক্ষা','<div id="cdT" style="font-size:44px;text-align:center;font-weight:700">১০:০০</div><p class="muted" style="text-align:center">পানি খান, হাঁটুন। লোভ ঢেউয়ের মতো চলে যায়।</p><label class="f">আমার কারণ</label><input id="why" type="text" value="'+esc(DB.settings.why||'').replace(/"/g,'&quot;')+'" placeholder="কেন ছাড়ছি?">','<button type="button" class="btn" data-act="beat">লোভ কেটে গেছে ✓</button>');
+let s=600;const iv=setInterval(()=>{const e=document.getElementById('cdT');if(!e){clearInterval(iv);return;}s--;e.textContent=bd(pad(Math.floor(s/60)))+':'+bd(pad(s%60));if(s<=0)clearInterval(iv);},1000);}
+function modeCard(){const m=DB.settings.mode||'normal',pre=todayStr().slice(0,7);let x='';
+if(m==='exam'){const ed=DB.settings.examDate;x='<label class="f">পরীক্ষার তারিখ</label><input type="date" id="exD" value="'+(ed||'')+'">'+(ed?'<p style="margin:8px 0 0"><b>'+bd(Math.max(0,Math.ceil((new Date(ed)-new Date(todayStr()))/864e5)))+' দিন বাকি</b></p>':'');}
+if(m==='saving'){const tg=+DB.settings.saveTarget||0,sv=DB.incomes.filter(e=>e.date.startsWith(pre)).reduce((a,e)=>a+Number(e.amount),0)-DB.expenses.filter(e=>e.date.startsWith(pre)&&e.cat!=='Transfer').reduce((a,e)=>a+Number(e.amount),0);x='<label class="f">মাসের সঞ্চয় টার্গেট (৳)</label><input type="number" id="svT" value="'+(tg||'')+'">'+(tg?'<p style="margin:8px 0 0">এ পর্যন্ত '+fmt(Math.max(0,sv))+' / '+fmt(tg)+'</p><div class="prog"><i style="width:'+Math.min(100,Math.max(0,sv/tg*100))+'%"></i></div>':'');}
+return '<div class="card"><h2>🎛️ মোড</h2><div style="display:flex;flex-wrap:wrap;gap:6px">'+Object.keys(MODES).map(k=>'<button type="button" class="fchip '+(k===m?'on':'')+'" data-act="mode" data-m="'+k+'">'+MODES[k]+'</button>').join('')+'</div>'+x+'</div>';}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,d=dayObj(todayStr());
+if(a==='crave')openCrave();
+else if(a==='smoked'){d.cig=(+d.cig||0)+1;(d.cigTimes=d.cigTimes||[]).push(new Date().toTimeString().slice(0,5));d.saved=true;save();render();}
+else if(a==='beat'){const x=document.getElementById('why');DB.settings.why=x?x.value:'';d.beat=(+d.beat||0)+1;d.saved=true;save();closeModal();render();toast('লোভ জিতেছেন ✓');}
+else if(a==='mode'){DB.settings.mode=el.dataset.m;save();render();}});
+document.addEventListener('change',e=>{const el=e.target;if(el.id==='exD'){DB.settings.examDate=el.value;save();render();}else if(el.id==='svT'){DB.settings.saveTarget=+el.value||0;save();render();}});
+
+/* ===== v18 home ===== */
+const PZ={fajr:'ফজর',dhuhr:'যোহর',asr:'আসর',maghrib:'মাগরিব',isha:'এশা'};
+function homeTop(){const d=dayObj(todayStr()),L=mcList(),pr=PRAYERS.filter(p=>d.prayers&&d.prayers[p.k]).length,mc=L.filter(m=>mcOn(d,m.k)).length,tk=d.tasks.slice(0,3),td=d.tdone||{},dn=tk.filter((_,i)=>td[i]).length,cg=+d.cig||0;
+const gym=(+d.gymMin>0)||(+((d.timeBlocks||{}).gym)>0),stu=(+d.studyMin>0)||(+((d.timeBlocks||{}).study)>0),slp=+d.sleepH>0,wt=!!(d.checks&&d.checks.water2L);
+const ch=(ok,t)=>'<span class="st '+(ok?'ok':'')+'">'+(ok?'✓ ':'')+t+'</span>';
+const rg=(v,mx,l)=>'<div class="rg"><div class="rgc" style="--p:'+(mx?Math.round(v/mx*100):0)+'"><b>'+bd(v)+'</b></div>'+l+'</div>';
+const pend=[];if(pr<5)pend.push('নামাজ '+bd(5-pr)+'টা');if(mc<L.length)pend.push('সকালের চেক '+bd(L.length-mc)+'টা');if(tk.length&&dn<tk.length)pend.push('কাজ '+bd(tk.length-dn)+'টা');if(!gym)pend.push('জিম');if(!stu)pend.push('পড়া');if(!wt)pend.push('পানি');
+return '<div class="card"><h2>📍 আজকের অবস্থা</h2><div class="rgs">'+rg(pr,5,'নামাজ')+rg(mc,L.length,'সকাল')+rg(dn,Math.max(tk.length,1),'কাজ')+'</div><div class="namaz-row">'+PRAYERS.map(p=>'<button type="button" class="namaz-btn '+(d.prayers&&d.prayers[p.k]?'on':'')+'" data-act="pz" data-k="'+p.k+'">'+(PZ[p.k]||p.k)+'</button>').join('')+'</div><div class="sts">'+ch(gym,'জিম')+ch(stu,'পড়া')+ch(slp,'ঘুম')+ch(wt,'পানি')+'</div><div class="smk"><div><b>🚬 আজ '+bd(cg)+'টা</b><div class="muted" style="font-size:12px">'+(cg===0?'এখন পর্যন্ত খাননি':'এখন পর্যন্ত')+'</div></div><div style="display:flex;gap:8px"><button type="button" class="btn sm ghost" data-act="cm" style="width:48px">−</button><button type="button" class="btn sm" data-act="smoked" style="width:auto;padding:0 18px">খেয়েছি +১</button></div></div>'+(pend.length?'<div class="pend">বাকি: '+pend.join(' · ')+'</div>':'<div class="pend ok">আজ সব হয়ে গেছে 🎉</div>')+'</div>';}
+function taskCard(){const d=dayObj(todayStr()),tk=d.tasks.slice(0,3);d.tdone=d.tdone||{};
+return '<div class="card"><h2>🎯 আজকের ৩টা</h2>'+(tk.length?tk.map((x,i)=>'<label class="check"><input type="checkbox" data-act="tdone" data-i="'+i+'" '+(d.tdone[i]?'checked':'')+'><span style="'+(d.tdone[i]?'text-decoration:line-through;opacity:.55':'')+'">'+esc(x)+'</span></label>').join(''):'<div class="empty">কাল রাতে কাজ ঠিক করা হয়নি। আজ ট্যাবে যোগ করুন</div>')+'</div>';}
+function morningCard(){const d=dayObj(todayStr()),L=mcList(),n=L.filter(m=>mcOn(d,m.k)).length;if(n===L.length)return'';
+return '<div class="card"><h2>☀️ সকালের চেক · '+bd(n)+'/'+bd(L.length)+'</h2><div class="namaz-row">'+L.map(m=>'<button type="button" class="namaz-btn '+(mcOn(d,m.k)?'on':'')+'" data-act="mc" data-k="'+m.k+'"><span class="wn">'+m.i+'</span>'+m.l+'</button>').join('')+'</div></div>';}
+function backupBar(){const le=DB.settings.lastExport;if(le&&(new Date(todayStr())-new Date(le))/864e5<14)return'';return '<div class="card" style="display:flex;align-items:center;gap:10px;justify-content:space-between;padding:14px 18px"><span class="muted" style="font-size:13.5px">💾 ডাটা শুধু এই ফোনে আছে</span><button type="button" class="btn sm gold" data-act="export" style="width:auto">ব্যাকআপ</button></div>';}
+const HP=/<div class="status-cell"><div class="val">[^<]*<\/div><div class="lab">🔥 হ[^<]*<\/div><\/div>/,G2=/<div class="g2">[\s\S]*?<\/div><\/div><\/div>\s*(?=<div class="card" style="margin-top:10px">)/;
+viewHome=()=>{let old=_vh().replace(G2,'');if(DB.settings.hidePriv)old=old.replace(HP,'');
+return homeTop()+quickCard()+taskCard()+morningCard()+nightCard()+duesCard()+backupBar()+(new Date().getDay()===0?weekCard():'')+'<details class="more"><summary>আরও (লোভ, মোড, বিস্তারিত)</summary>'+cravingCard()+modeCard()+old+'</details>';};
+viewStats=()=>scoreCard()+weekCard()+streakCard()+_vs()+'<details class="more"><summary>ইনসাইট, ওজন, প্রাইভেসি</summary>'+insightCard()+measCard()+privCard()+'</details>';
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act="pz"]');if(!el)return;const d=dayObj(todayStr());d.prayers[el.dataset.k]=!d.prayers[el.dataset.k];d.saved=true;save();render();});
+
+/* ===== v19: checklist editor, smoke undo ===== */
+let _ck=null;
+function chkOpen(){const cur=DB.checklistLabels||DEFAULT_CHECKS;if(!_ck)_ck=cur.map(c=>({k:c.k,bn:c.bn,en:c.en}));
+openModal('চেকলিস্ট এডিট',_ck.map((c,i)=>'<div style="display:flex;gap:6px;margin-bottom:8px"><input type="text" data-ci="'+i+'" value="'+esc(c.bn).replace(/"/g,'&quot;')+'" style="font-size:16px"><button type="button" class="btn sm ghost" data-act="chkdel" data-i="'+i+'" style="width:46px">✕</button></div>').join('')+'<div style="display:flex;gap:6px;margin-top:12px"><input type="text" id="chkNew" placeholder="নতুন আইটেম" style="font-size:16px"><button type="button" class="btn sm" data-act="chkadd" style="width:auto">যোগ</button></div>','<button type="button" class="btn" data-act="chksave">সেভ</button>');}
+function chkSync(){document.querySelectorAll('[data-ci]').forEach(i=>{const c=_ck[+i.dataset.ci],v=i.value.trim();if(c&&v&&v!==c.bn){c.bn=v;c.en=v;}});}
+function decorChk(){try{const v=document.getElementById('view'),f=v.querySelector('[data-check]'),card=f&&f.closest('.card'),h=card&&card.querySelector('h2');if(h&&!h.querySelector('.chk-edit'))h.insertAdjacentHTML('beforeend','<button type="button" class="fchip chk-edit" data-act="chkedit" style="float:right;min-height:34px;padding:4px 12px">✏️ এডিট</button>');}catch(e){}}
+const _rn2=render;render=function(){_rn2();if(tab==='today')decorChk();};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;
+if(a==='chkedit'){_ck=null;chkOpen();}
+else if(a==='chkdel'){chkSync();_ck.splice(+el.dataset.i,1);chkOpen();}
+else if(a==='chkadd'){chkSync();const x=document.getElementById('chkNew'),v=x?x.value.trim():'';if(v)_ck.push({k:'c'+Date.now().toString(36),bn:v,en:v});chkOpen();}
+else if(a==='chksave'){chkSync();DB.checklistLabels=_ck.filter(c=>c.bn);_ck=null;save();closeModal();render();}
+else if(a==='cm'){const d=dayObj(todayStr());d.cig=Math.max(0,(+d.cig||0)-1);if(d.cigTimes&&d.cigTimes.length)d.cigTimes.pop();save();render();}});
+load();syncViewToToday();selectedDate=todayStr();render();setupAlarms();requestNotif();
+
+if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost' || location.hostname==='127.0.0.1')){
+  navigator.serviceWorker.register('./sw.js').catch(function(){});
+}
+</script>
+</body>
+</html>
